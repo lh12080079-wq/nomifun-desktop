@@ -272,6 +272,8 @@
     "deskVisible": "Show on desktop",
     "companionOn": "Shown",
     "companionOff": "Hidden",
+    "circularShape": "Circular display",
+    "circularShapeHint": "Crop the desktop companion to a circular portrait; turn off to restore the full silhouette.",
     "growthLevel": "Growth level",
     "growthLevelHint": "The longer you spend together, the higher its level — and the better it keeps up with your rhythm",
     "xpProgress": "{{xp}} / {{next}} XP",

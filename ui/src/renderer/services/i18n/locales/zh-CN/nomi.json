@@ -272,6 +272,8 @@
     "deskVisible": "桌面显示",
     "companionOn": "已显示",
     "companionOff": "已隐藏",
+    "circularShape": "圆形显示",
+    "circularShapeHint": "将桌面伙伴裁剪为圆形头像；关闭后恢复完整轮廓。",
     "growthLevel": "成长等级",
     "growthLevelHint": "相处越久等级越高，它会越跟得上你的节奏",
     "xpProgress": "{{xp}} / {{next}} XP",

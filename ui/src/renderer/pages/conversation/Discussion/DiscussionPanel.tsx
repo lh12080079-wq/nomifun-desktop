@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Input, Message, Select, Tag } from '@arco-design/web-react';
 import { useTranslation } from 'react-i18next';
 import { ipcBridge } from '@/common';
@@ -47,7 +47,27 @@ const DiscussionPanel: React.FC<{ conversationId: string }> = ({ conversationId 
   const [running, setRunning] = useState(false);
   const abortRef = useRef(false);
   const stateRef = useRef(state);
+  const conversationIdRef = useRef(conversationId);
   stateRef.current = state;
+  conversationIdRef.current = conversationId;
+
+  // The conversation route reuses this component when navigating between
+  // sessions; load the target conversation's own discussion state instead of
+  // carrying the previous session's topic/transcript across.
+  useEffect(() => {
+    abortRef.current = true;
+    let next = emptyDiscussionState();
+    try {
+      next = normalizeDiscussionState(
+        JSON.parse(localStorage.getItem(discussionStorageKey(conversationId)) ?? 'null')
+      );
+    } catch {
+      /* malformed or unavailable storage keeps the empty state */
+    }
+    stateRef.current = next;
+    setState(next);
+    setPickerValue(undefined);
+  }, [conversationId]);
 
   const persist = (next: DiscussionSessionState) => {
     stateRef.current = next;
@@ -114,14 +134,16 @@ const DiscussionPanel: React.FC<{ conversationId: string }> = ({ conversationId 
     if (!topic) { Message.warning(t('discussion.topicRequired', { defaultValue: '请先填写讨论话题' })); return; }
     if (current.participants.length < 2) { Message.warning(t('discussion.participantsRequired', { defaultValue: '至少需要选择两个模型' })); return; }
     if (running) return;
+    const startConversationId = conversationIdRef.current;
+    const isStale = () => abortRef.current || conversationIdRef.current !== startConversationId;
     setRunning(true);
     abortRef.current = false;
     try {
       for (let round = 1; round <= current.rounds; round += 1) {
-        if (abortRef.current) break;
+        if (isStale()) break;
         const roundParticipants = participantsForRound(current.participants, current.mode, round);
         for (let index = 0; index < roundParticipants.length; index += 1) {
-          if (abortRef.current) break;
+          if (isStale()) break;
           const participant = roundParticipants[index];
           const { system, body } = buildDiscussionPrompt({
             mode: current.mode,
@@ -146,6 +168,7 @@ const DiscussionPanel: React.FC<{ conversationId: string }> = ({ conversationId 
             content = `[${participant.providerName} / ${participant.model}] ` +
               (error instanceof Error ? error.message : String(error));
           }
+          if (isStale()) break;
           const turn = {
             id: `${Date.now()}-${round}-${index}`,
             round,

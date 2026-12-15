@@ -2613,9 +2613,9 @@ export const systemSettings = {
   setCronNotificationEnabled: httpPut<void, { enabled: boolean }>('/api/settings/client', (p) => ({
     cronNotificationEnabled: p.enabled,
   })),
-  getKeepAwake: httpGet<boolean, void>('/api/settings/client?key=system.keepAwake'),
+  getKeepAwake: httpGet<Record<string, boolean>, void>('/api/settings/client?keys=system.keepAwake'),
   // Single canonical key: the same system.keepAwake configService reads on boot.
-  // (A separate legacy keepAwake key made the toggle look saved while alse never
+  // (A separate legacy keepAwake key made the toggle look saved while false never
   // survived the next launch.)
   setKeepAwake: httpPut<void, { enabled: boolean }>('/api/settings/client', (p) => ({ 'system.keepAwake': p.enabled })),
   changeLanguage: httpPatch<void, { language: string }>('/api/settings', (p) => ({ language: p.language })),

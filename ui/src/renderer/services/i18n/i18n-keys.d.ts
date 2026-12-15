@@ -5449,6 +5449,8 @@ export type I18nKey =
   | 'nomi.overview.asrSlot'
   | 'nomi.overview.asrSlotHint'
   | 'nomi.overview.changeFigure'
+  | 'nomi.overview.circularShape'
+  | 'nomi.overview.circularShapeHint'
   | 'nomi.overview.companionOff'
   | 'nomi.overview.companionOn'
   | 'nomi.overview.deskVisible'
