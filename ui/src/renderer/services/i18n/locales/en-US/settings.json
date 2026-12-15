@@ -446,6 +446,8 @@
   "startOnBootDesc": "Launch Nomi automatically when you sign in to macOS or Windows.",
   "startOnBootUnsupported": "Available only in packaged macOS and Windows apps.",
   "startOnBootUpdateFailed": "Failed to update start on boot setting",
+  "startSilently": "Silent start",
+  "startSilentlyDesc": "When launching at login, stay minimized in the taskbar instead of showing a desktop window.",
   "keepAwake": "Keep Awake",
   "sendKey": "Send with",
   "sendKeyDesc": "Choose which key sends a message. \"Enter\" sends on Enter (Shift+Enter for a new line). \"Ctrl/⌘+Enter\" makes Enter insert a new line and sends only with the modifier.",
@@ -579,6 +581,12 @@
   "modelDescriptionTitle": "Model description (for smart collaboration)",
   "modelDescriptionPlaceholder": "Describe what this model is good at for automatic collaboration selection",
   "editModelDescription": "Edit model description",
+    "modelBulkAdd": {
+    "action": "Add all models",
+    "done": "Added {{count}} models (skipped {{skipped}}, failed {{failed}})",
+    "noneAdded": "No new models to add (skipped {{skipped}}, failed {{failed}})",
+    "failed": "Bulk add models failed"
+  },
   "modelCount": "Model",
   "apiKeyCount": "API Key",
   "copyProviderConfig": "Duplicate provider config",

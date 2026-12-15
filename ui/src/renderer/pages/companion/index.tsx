@@ -1926,6 +1926,7 @@ const CompanionPage: React.FC = () => {
               companionId={companionId ?? undefined}
               customFigure={customFigureMetaOf(profile)}
               figureHitRef={figureHitRef}
+              circular={profile?.appearance?.circular === true}
             />
           </div>
         </div>

@@ -990,6 +990,14 @@ fn create_nomi_core_router_with_all_state(
         &instance_owner_state,
     );
 
+    // Multi-model discussion: stateless, tool-free Chat completion per turn.
+    let discussion_authenticated = protect_instance_owner(
+        crate::router::discussion::discussion_routes(crate::router::discussion::DiscussionRouterState {
+            model_invoke: states.discussion_invoke.clone(),
+        }),
+        &auth_mw_state,
+        &instance_owner_state,
+    );
     // PTY, Office and shell operations all execute in the backend OS account.
     // SQL owner columns cannot sandbox processes sharing that uid.
     let terminal_authenticated = protect_instance_owner(
@@ -1163,6 +1171,7 @@ fn create_nomi_core_router_with_all_state(
         .merge(webhook_authenticated)
         .merge(agent_execution_authenticated)
         .merge(agent_execution_template_authenticated)
+        .merge(discussion_authenticated)
         .merge(terminal_authenticated)
         .merge(office_authenticated)
         .merge(feishu_connector_authenticated)

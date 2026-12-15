@@ -446,6 +446,8 @@
   "startOnBootDesc": "登录 macOS 或 Windows 后自动启动 Nomi。",
   "startOnBootUnsupported": "仅在打包后的 macOS 和 Windows 客户端中可用。",
   "startOnBootUpdateFailed": "更新开机启动设置失败",
+  "startSilently": "静默启动",
+  "startSilentlyDesc": "开机自启时不弹出桌面窗口，直接最小化到任务栏。",
   "keepAwake": "保持唤醒",
   "sendKey": "发送快捷键",
   "sendKeyDesc": "选择用哪个键发送消息。「Enter」按 Enter 发送（Shift+Enter 换行）；「Ctrl/⌘+Enter」让 Enter 换行、仅在按住修饰键时发送。",
@@ -579,6 +581,12 @@
   "modelDescriptionTitle": "模型描述（用于智能协作）",
   "modelDescriptionPlaceholder": "描述该模型擅长什么，用于协作任务自动选择",
   "editModelDescription": "编辑模型描述",
+    "modelBulkAdd": {
+    "action": "一键添加全部模型",
+    "done": "已添加 {{count}} 个模型（跳过 {{skipped}} 个，失败 {{failed}} 个）",
+    "noneAdded": "没有可添加的新模型（跳过 {{skipped}} 个，失败 {{failed}} 个）",
+    "failed": "批量添加模型失败"
+  },
   "modelCount": "模型",
   "apiKeyCount": "API Key",
   "copyProviderConfig": "复制整组配置",

@@ -88,6 +88,7 @@ mod runtime_tools;
 mod feishu_connector;
 mod knowledge_registration;
 mod model_failover;
+mod discussion;
 mod routes;
 mod state;
 mod trace;

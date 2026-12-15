@@ -69,6 +69,13 @@
   line-height: 0;
 }
 
+.nomi-companion-circular {
+  border-radius: 50%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 38%, var(--color-bg-2, rgba(255, 255, 255, 0.38)), transparent 72%);
+  box-shadow: 0 0 0 2px var(--color-border-2, rgba(128, 128, 128, 0.22));
+}
+
 /* ---- forehead reply bubble ---- */
 
 .nomi-companion-bubble {

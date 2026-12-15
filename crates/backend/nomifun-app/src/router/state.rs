@@ -83,6 +83,8 @@ use super::idmm::IdmmRouterState;
 /// tests to override individual modules.
 pub struct ModuleStates {
     _robot_voice_work: Arc<super::voice_work_host::AppVoiceWorkHost>,
+    /// Stateless model invocation used by the multi-model discussion API.
+    pub discussion_invoke: Arc<nomifun_model_invoke::ModelInvokeService>,
     pub(crate) mobile_voice:Option<super::mobile_voice_host::VoiceRouterState>,
     pub system: SystemRouterState,
     pub ssh_host: nomifun_ssh::SshHostRouterState,
@@ -336,6 +338,7 @@ pub(crate) async fn try_build_module_states(
     ));
     let states = ModuleStates {
         _robot_voice_work: voice_work,
+        discussion_invoke: services.model_invoke_service.clone(),
         mobile_voice,
         system: build_system_state_with_agent_cleanup(services, Some(nomi_core_agent_api.control_plane.clone())),
         ssh_host: build_ssh_host_state(services),

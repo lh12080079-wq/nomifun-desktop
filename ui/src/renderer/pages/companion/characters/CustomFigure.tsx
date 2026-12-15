@@ -53,6 +53,8 @@ interface CustomFigureProps {
   displayMode?: 'auto' | 'full';
   /** 命中元素（外层 data-companion-hit wrapper）；加载后在其上注册立绘 alpha 掩码。 */
   hitRef?: React.RefObject<HTMLElement | null>;
+  /** Circular desktop clip (square canvas, whole figure centered inside the circle). */
+  circular?: boolean;
 }
 
 /** At or below this `size` the full figure is unreadable — render the bust crop. */
@@ -136,7 +138,7 @@ const starPath = (cx: number, cy: number, R: number, r: number): string =>
   `M ${cx} ${cy - R} L ${cx + r} ${cy - r} L ${cx + R} ${cy} L ${cx + r} ${cy + r} ` +
   `L ${cx} ${cy + R} L ${cx - r} ${cy + r} L ${cx - R} ${cy} L ${cx - r} ${cy - r} Z`;
 
-const CustomFigure: React.FC<CustomFigureProps> = ({ src, aspect, headBox, mood, activity, size = 150, displayMode = 'auto', hitRef }) => {
+const CustomFigure: React.FC<CustomFigureProps> = ({ src, aspect, headBox, mood, activity, size = 150, displayMode = 'auto', hitRef, circular = false }) => {
   const bust = displayMode !== 'full' && size <= BUST_MAX_SIZE;
 
   // 加载立绘并在命中元素上注册 alpha 命中掩码：点击穿透按真实非透明像素判定，立绘四周
@@ -171,8 +173,9 @@ const CustomFigure: React.FC<CustomFigureProps> = ({ src, aspect, headBox, mood,
     };
   }, [bust, src, hitRef]);
 
-  const w = bust ? size : Math.round(size * aspect);
+  const w = circular ? size : bust ? size : Math.round(size * aspect);
   const h = size;
+  const imgFit = circular && !bust ? { objectFit: 'contain' as const } : undefined;
 
   /* bust crop: contain-fit the framed (possibly rectangular) head box into the
      square size×size avatar slot, centered — see bustCropStyle. */
@@ -201,7 +204,7 @@ const CustomFigure: React.FC<CustomFigureProps> = ({ src, aspect, headBox, mood,
         <>
           <div className='nomi-cfig__shadow' />
           <div className='nomi-cfig__all'>
-            <img className='nomi-cfig__img' src={src} alt='' draggable={false} />
+            <img className='nomi-cfig__img' src={src} alt='' draggable={false} style={imgFit} />
           </div>
 
           {/* particle fx (outside the rig so hops don't fling them) */}

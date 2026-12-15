@@ -49,6 +49,7 @@ import {
   tauriSendNotification,
   tauriSetAutostart,
   tauriSetKeepAwake,
+  tauriSetStartSilently,
   tauriSetTrayLabels,
   tauriSetZoom,
   tauriWebuiGetStatus,
@@ -1291,6 +1292,7 @@ export const application = {
   getZoomFactor: shellProvider<number, void>(async () => tauriGetZoom(), 1),
   setZoomFactor: shellProvider<number, { factor: number }>(({ factor }) => tauriSetZoom(factor), 1),
   applyKeepAwake: shellProvider<void, { enabled: boolean }>(({ enabled }) => tauriSetKeepAwake(enabled), undefined),
+  applyStartSilently: shellProvider<void, { enabled: boolean }>(({ enabled }) => tauriSetStartSilently(enabled), undefined),
   // Localize the native system-tray menu. Desktop-only OS effect (no-op on web),
   // mirroring applyKeepAwake — the renderer calls it on mount / language change.
   setTrayLabels: shellProvider<void, { show: string; quit: string }>(
@@ -1640,6 +1642,17 @@ export const fileSnapshot = {
 // Mode (Provider management) — routed to /api/providers/*
 // ---------------------------------------------------------------------------
 
+/** Multi-model discussion: one stateless, tool-free completion for a participant. */
+export const discussion = {
+  complete: httpPost<{ text: string }, {
+    provider_id: ProviderId;
+    model: string;
+    system: string;
+    body: string;
+    max_output_tokens?: number;
+    timeout_seconds?: number;
+  }>('/api/discussion/complete', (p) => p),
+};
 export const mode = {
   onProvidersChanged: wsMappedEmitter<{ provider_id: ProviderId }>('providers.changed', (raw) => ({
     provider_id: parseProviderId(raw.provider_id),
@@ -2600,8 +2613,11 @@ export const systemSettings = {
   setCronNotificationEnabled: httpPut<void, { enabled: boolean }>('/api/settings/client', (p) => ({
     cronNotificationEnabled: p.enabled,
   })),
-  getKeepAwake: httpGet<boolean, void>('/api/settings/client?key=keepAwake'),
-  setKeepAwake: httpPut<void, { enabled: boolean }>('/api/settings/client', (p) => ({ keepAwake: p.enabled })),
+  getKeepAwake: httpGet<boolean, void>('/api/settings/client?key=system.keepAwake'),
+  // Single canonical key: the same system.keepAwake configService reads on boot.
+  // (A separate legacy keepAwake key made the toggle look saved while alse never
+  // survived the next launch.)
+  setKeepAwake: httpPut<void, { enabled: boolean }>('/api/settings/client', (p) => ({ 'system.keepAwake': p.enabled })),
   changeLanguage: httpPatch<void, { language: string }>('/api/settings', (p) => ({ language: p.language })),
   languageChanged: wsEmitter<{ language: string }>('system-settings:language-changed'),
   getAutoPreviewOfficeFiles: httpGet<boolean, void>('/api/settings/client?key=autoPreviewOfficeFiles'),
@@ -4804,6 +4820,9 @@ export interface ICompanionWindowConfig {
   companion_y?: number | null;
   quiet_start: string;
   quiet_end: string;
+  /** Optional circular clip for the desktop figure; absent/false keeps the
+   *  original full silhouette. */
+  circular?: boolean | null;
   /** DIY single-image figure metadata (`character === 'custom'`); absent for roster characters.
    *  `null` in a patch clears it (RFC 7396) — used when switching back to a built-in character. */
   custom_figure?: {

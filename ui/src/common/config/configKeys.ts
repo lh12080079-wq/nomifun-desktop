@@ -4,6 +4,7 @@ import type { AgentPresetId, CompanionId, ProviderId } from '@/common/types/ids'
 import type { OfficialPresetKey } from '@/common/types/agentPlatform';
 import type { LanguageMode } from './i18n';
 import type { ThinkingContentDisplayLength, ThinkingSummaryDisplayLength } from './thinkingDisplay';
+import type { SiderCustomizationPreference } from './siderCustomization';
 
 export type GuidAgentSelectionPreference =
   | { kind: 'template'; templateKey: OfficialPresetKey }
@@ -54,6 +55,9 @@ export type ConfigKeyMap = {
   'system.notificationEnabled': boolean | undefined;
   'system.cronNotificationEnabled': boolean | undefined;
   'system.keepAwake': boolean | undefined;
+  'system.startSilently': boolean | undefined;
+  /** Sidebar entry visibility and order (primary navigation rail). */
+  'system.siderCustomization': SiderCustomizationPreference | undefined;
   'system.autoPreviewOfficeFiles': boolean | undefined;
   // 发送键偏好：'enter'=Enter 发送/Shift+Enter 换行（默认）；'mod-enter'=Ctrl/⌘+Enter 发送、Enter 换行
   'chat.sendKey': 'enter' | 'mod-enter' | undefined;

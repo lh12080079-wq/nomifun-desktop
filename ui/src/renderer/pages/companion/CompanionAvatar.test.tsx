@@ -29,6 +29,15 @@ describe('official companion characters', () => {
     expect(avatar(character)).toBe(avatar('mochi'));
   });
 
+  test('supports an optional circular desktop clip', () => {
+    const plain = renderToStaticMarkup(<CompanionAvatar character='mochi' mood='happy' activity='idle' size={88} />);
+    expect(plain).not.toContain('nomi-companion-circular');
+    const circular = renderToStaticMarkup(<CompanionAvatar character='mochi' mood='happy' activity='idle' size={88} circular />);
+    expect(circular).toContain('nomi-companion-circular');
+    expect(circular).toContain('border-radius:50%');
+    expect(circular).toContain('width:88px;height:88px');
+  });
+
   test('continues rendering a custom library figure through its own image URL', () => {
     const figureId = parseFigureId('019f0000-0000-7000-8000-000000000001');
     const html = renderToStaticMarkup(<CompanionAvatar

@@ -8,8 +8,9 @@ import type { TChatConversation } from '@/common/config/storage';
 import ConversationTerminalPanel from '@/renderer/pages/conversation/components/ConversationTerminalPanel';
 import type { SessionKnowledgeSource } from '@/renderer/pages/conversation/Workspace/KnowledgePanel/knowledgeBindingTarget';
 import { useSessionKnowledgeTab } from '@/renderer/pages/conversation/Workspace/KnowledgePanel/useSessionKnowledgeTab';
+import DiscussionPanel from '@/renderer/pages/conversation/Discussion/DiscussionPanel';
 import type { WorkspaceExtraTab } from '@/renderer/pages/conversation/Workspace/types';
-import { Terminal } from '@icon-park/react';
+import { Terminal, Tool } from '@icon-park/react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -44,6 +45,12 @@ export function useWorkspaceExtraTabs(conversation?: TChatConversation): Workspa
     if (!conversationId || !hasWorkspace) return [];
 
     return [
+      {
+        key: 'conversation-discussion',
+        title: t('discussion.title', { defaultValue: '多模型讨论' }),
+        icon: <Tool size={18} />,
+        content: <DiscussionPanel conversationId={String(conversationId)} />,
+      },
       {
         key: 'conversation-terminals',
         title: t('terminal.conversationPanel.tab'),

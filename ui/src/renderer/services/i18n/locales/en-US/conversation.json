@@ -1,5 +1,27 @@
 {
+  "discussion": {
+    "title": "Multi-model discussion",
+    "topicRequired": "Enter a discussion topic first",
+    "participantsRequired": "Select at least two models",
+    "topicPlaceholder": "One topic, e.g. Does remote work improve productivity?",
+    "rounds": "Rounds",
+    "pickModel": "Pick a model",
+    "add": "Add",
+    "rolePlaceholder": "Stance (optional, e.g. Pro)",
+    "start": "Start discussion",
+    "stop": "Stop",
+    "insert": "Insert into chat",
+    "clear": "Clear transcript",
+    "inserted": "Transcript inserted into the composer",
+    "composerMissing": "Open the chat composer and try again",
+    "mode": {
+      "discuss": "Roundtable",
+      "debate": "Debate",
+      "relay": "Relay"
+    }
+  },
   "welcome": {
+    "title": "New conversation",
     "title": "New conversation",
     "placeholder": "Send a message, upload files, open a folder, or create a scheduled task...",
     "linkFolder": "Open Folder",

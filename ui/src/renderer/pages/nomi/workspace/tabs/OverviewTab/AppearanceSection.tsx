@@ -143,6 +143,21 @@ const AppearanceSection: React.FC<AppearanceSectionProps> = ({
         />
 
         <NomiSettingRow
+          title={t('nomi.overview.circularShape', { defaultValue: '圆形显示' })}
+          description={t('nomi.overview.circularShapeHint', {
+            defaultValue: '将桌面伙伴裁剪为圆形头像；关闭后恢复完整轮廓。',
+          })}
+          controls={
+            <Switch
+              size='small'
+              className='compact-dark-switch shrink-0'
+              checked={profile.appearance.circular === true}
+              onChange={(circular) => void patchCompanion({ appearance: { circular } })}
+            />
+          }
+        />
+
+        <NomiSettingRow
           title={t('nomi.overview.growthLevel', { defaultValue: '成长等级' })}
           description={t('nomi.overview.growthLevelHint', { defaultValue: '相处越久等级越高，它会越跟得上你的节奏' })}
           controls={

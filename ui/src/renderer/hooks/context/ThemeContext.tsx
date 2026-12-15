@@ -51,6 +51,10 @@ export const ThemeProvider: React.FC<PropsWithChildren> = ({ children }) => {
         await configService.whenReady();
         const enabled = configService.get('system.keepAwake') ?? true;
         await application.applyKeepAwake.invoke({ enabled });
+        // Restore the autostart silent-launch preference (separate file read by
+        // the native shell before the window is created).
+        const startSilently = configService.get('system.startSilently') ?? true;
+        await application.applyStartSilently.invoke({ enabled: startSilently });
       } catch {
         /* 非桌面环境无此 command,忽略 */
       }

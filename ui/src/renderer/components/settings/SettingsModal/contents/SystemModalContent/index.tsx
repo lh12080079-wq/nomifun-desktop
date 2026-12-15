@@ -51,6 +51,7 @@ const SystemModalContent: React.FC = () => {
     isPackaged: false,
     platform: 'web',
   });
+  const [startSilently, setStartSilently] = useState(true);
   const [notificationEnabled, setNotificationEnabled] = useState(true);
   const [cronNotificationEnabled, setCronNotificationEnabled] = useState(false);
   const [autoPreviewOfficeFiles, setAutoPreviewOfficeFiles] = useState(true);
@@ -82,6 +83,7 @@ const SystemModalContent: React.FC = () => {
     setCronNotificationEnabled(configService.get('system.cronNotificationEnabled') ?? false);
     setAutoPreviewOfficeFiles(configService.get('system.autoPreviewOfficeFiles') ?? true);
     setSendKey(configService.get('chat.sendKey') ?? 'enter');
+    setStartSilently(configService.get('system.startSilently') ?? true);
   }, []);
 
   const handleStartOnBootChange = useCallback(
@@ -107,6 +109,28 @@ const SystemModalContent: React.FC = () => {
     },
     [startOnBoot, t]
   );
+
+  const handleStartSilentlyChange = useCallback(async (checked: boolean) => {
+    const previous = startSilently;
+    setStartSilently(checked);
+    try {
+      await ipcBridge.application.applyStartSilently.invoke({ enabled: checked });
+      configService.setLocal('system.startSilently', checked);
+      try {
+        await configService.set('system.startSilently', checked);
+      } catch {
+        // Local shell preference already applied; keep the UI consistent with it.
+      }
+      if (startOnBoot.enabled) {
+        // Re-write the autostart entry so it carries the current `--silent` arg.
+        await ipcBridge.application.setStartOnBoot.invoke({ enabled: true }).catch(() => {});
+      }
+    } catch {
+      setStartSilently(previous);
+      await ipcBridge.application.applyStartSilently.invoke({ enabled: previous }).catch(() => {});
+      Message.error(t('settings.startOnBootUpdateFailed'));
+    }
+  }, [startOnBoot.enabled, startSilently, t]);
 
   const ensureNotificationPermission = useCallback(async (): Promise<boolean> => {
     if (await notificationPermission.ensureGranted()) return true;
@@ -232,6 +256,7 @@ const SystemModalContent: React.FC = () => {
       rows: [
         { key: 'language', label: t('settings.language'), description: t('settings.languagePreferenceDesc'), control: <LanguageSwitcher /> },
         { key: 'startOnBoot', label: t('settings.startOnBoot'), description: startOnBoot.supported ? t('settings.startOnBootDesc') : t('settings.startOnBootUnsupported'), control: switchControl(t('settings.startOnBoot'), startOnBoot.enabled, handleStartOnBootChange, !startOnBoot.supported) },
+        { key: 'startSilently', label: t('settings.startSilently'), description: t('settings.startSilentlyDesc'), control: switchControl(t('settings.startSilently'), startSilently, handleStartSilentlyChange, !startOnBoot.enabled) },
         { key: 'keepAwake', label: t('settings.keepAwake'), description: t('settings.keepAwakeDesc'), control: switchControl(t('settings.keepAwake'), keepAwake, handleKeepAwakeChange) },
       ],
     },

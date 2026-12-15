@@ -55,6 +55,7 @@ mod keyboard;
 mod app_maintenance;
 mod relay_pairing;
 mod updater_install_context;
+mod window_state;
 #[cfg(all(windows,debug_assertions))]
 mod lifecycle_quit_fixture;
 #[cfg(all(target_os = "macos", debug_assertions))]
@@ -2736,6 +2737,12 @@ fn complete_main_thread_setup(
     }
 
     let loopback_port = server.loopback_port();
+    // Persisted size / silent-autostart flag are read from the data dir here
+    // (before the async backend starts) so the window is built at its restored
+    // size, centered, on the first frame instead of being resized after paint.
+    let window_state_dir = pairing_data_dir.clone();
+    let start_silent = std::env::args_os().any(|arg| arg == "--silent")
+        && read_start_silent(&window_state_dir);
     #[cfg(target_os = "macos")]
     prepare_macos_webview_store(&app, &pairing_data_dir)?;
 
@@ -2824,11 +2831,20 @@ fn complete_main_thread_setup(
         return Ok(());
         }
     }
+    // Restore the last window size (clamped to the current monitor) and
+    // center the window at creation so startup does not visibly jump size or
+    // position. A normal launch is visible; an OS autostart launch carries
+    // `--silent` and stays hidden in the tray (taskbar) without popping a
+    // desktop window. The tray menu's Show item surfaces it on demand.
+    let saved_size = window_state::load(&window_state_dir)
+        .clamped_to(primary_monitor_logical_size(&app));
     let win_builder =
         tauri::WebviewWindowBuilder::new(&app, "main", tauri::WebviewUrl::App("index.html".into()))
             .title("NomiFun")
-            .inner_size(1280.0, 832.0)
+            .inner_size(saved_size.width, saved_size.height)
             .min_inner_size(880.0, 600.0)
+            .center()
+            .visible(!start_silent)
             .initialization_script(&init_script);
     #[cfg(all(windows,debug_assertions))]
     let win_builder=if let Some(profile)=lifecycle_quit_fixture::shell_profile() {
@@ -2882,6 +2898,13 @@ fn complete_main_thread_setup(
         ));
     }
     let main_window = win_builder.build()?;
+    // Silent autostart launch: the window is created hidden, then placed in
+    // the taskbar (minimized) so no desktop window pops up. A manual launch
+    // never carries `--silent` and is unaffected.
+    if start_silent {
+        let _ = main_window.minimize();
+        let _ = main_window.show();
+    }
     // The verified lifecycle fixture owns no shared Keyboard registration,
     // login item, hardware service or microphone lifecycle.
     if !lifecycle_quit_fixture_active() {
@@ -2987,6 +3010,92 @@ struct TrayMenuItems {
 }
 
 /// 把主窗口从托盘(或其他窗口背后)唤回:隐藏则显示、最小化则还原,并聚焦。
+/// Persist the autostart silent preference so the next `--silent` login launch
+/// can decide before the async backend (and its database) is ready.
+/// Missing/corrupt file reads as enabled: autostart defaults to silent.
+fn read_start_silent(data_dir: &Path) -> bool {
+    std::fs::read_to_string(data_dir.join("start-silent.json"))
+        .ok()
+        .and_then(|text| serde_json::from_str::<bool>(&text).ok())
+        .unwrap_or(true)
+}
+
+fn write_start_silent(data_dir: &Path, enabled: bool) -> Result<(), String> {
+    std::fs::create_dir_all(data_dir).map_err(|e| e.to_string())?;
+    let path = data_dir.join("start-silent.json");
+    let temp = path.with_extension("json.tmp");
+    std::fs::write(&temp, serde_json::to_string(&enabled).map_err(|e| e.to_string())?)
+        .map_err(|e| e.to_string())?;
+    std::fs::rename(&temp, &path).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn set_start_silent(enabled: bool, dir: tauri::State<'_, WindowStateDir>) -> Result<(), String> {
+    write_start_silent(&dir.0, enabled)
+}
+
+#[cfg(test)]
+mod start_silent_tests {
+    use super::{read_start_silent, write_start_silent};
+
+    #[test]
+    fn roundtrip_and_default_enabled() {
+        let dir = std::env::temp_dir().join(format!("nomifun-start-silent-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        assert!(read_start_silent(&dir));
+        write_start_silent(&dir, false).unwrap();
+        assert!(!read_start_silent(&dir));
+        write_start_silent(&dir, true).unwrap();
+        assert!(read_start_silent(&dir));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// Location of `window-state.json` for the desktop shell (managed state so the
+/// window-event handler can persist resizes without rebuilding the path).
+struct WindowStateDir(PathBuf);
+
+/// Primary monitor's usable logical size (physical pixels divided by the
+/// monitor scale factor). Used to clamp a restored window to the current
+/// display before the first frame is painted.
+fn primary_monitor_logical_size(app: &tauri::AppHandle) -> Option<window_state::WindowSize> {
+    let monitor = app.primary_monitor().ok().flatten()?;
+    let scale = monitor.scale_factor();
+    if !(scale.is_finite() && scale > 0.0) {
+        return None;
+    }
+    Some(window_state::WindowSize {
+        width: monitor.size().width as f64 / scale,
+        height: monitor.size().height as f64 / scale,
+    })
+}
+
+/// Persist the current logical inner size when the main window is in its
+/// normal (not minimized or maximized) state. Maximized windows report the
+/// work-area size; saving that would make the next unmaximized launch open the
+/// whole screen, so maximized/minimized states keep the last normal size.
+fn persist_main_window_size(window: &tauri::Window, data_dir: &Path) {
+    if window.is_maximized().unwrap_or(false) || window.is_minimized().unwrap_or(false) {
+        return;
+    }
+    let Ok(scale) = window.scale_factor() else { return; };
+    if !(scale.is_finite() && scale > 0.0) {
+        return;
+    }
+    let Ok(inner) = window.inner_size() else { return; };
+    if inner.width == 0 || inner.height == 0 {
+        return;
+    }
+    window_state::save(
+        data_dir,
+        window_state::WindowSize {
+            width: inner.width as f64 / scale,
+            height: inner.height as f64 / scale,
+        },
+    );
+}
+
 /// Bring the main window back from the tray: show if hidden, restore if minimized, then focus.
 fn show_main_window(app: &tauri::AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
@@ -3536,6 +3645,8 @@ fn main() -> std::process::ExitCode {
 
     #[allow(unused_mut)]
     let mut tauri_context = generated_tauri_context();
+    // Data-dir path for the window-state event handler managed below.
+    let window_state_dir = data_dir.clone();
     #[cfg(all(windows,debug_assertions))]
     if let Some(identifier)=lifecycle_quit_fixture::identifier() {tauri_context.config_mut().identifier=identifier;}
 
@@ -3575,7 +3686,7 @@ fn main() -> std::process::ExitCode {
         .plugin(desktop_process_plugin())
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
-            None::<Vec<&str>>,
+            Some(vec!["--silent"]),
         ))
         .plugin(tauri_plugin_deep_link::init())
         .setup(move |app| {
@@ -3940,6 +4051,7 @@ fn main() -> std::process::ExitCode {
         // The ~38 OS-shell commands (window controls, tray, zoom, get-path,
         // feedback, auto-update status) register here as #[tauri::command]s (P3).
         .manage(AwakeState(Mutex::new(None)))
+        .manage(WindowStateDir(window_state_dir.clone()))
         .manage(browser_surface::commands::BrowserSurfaceState::default())
         .manage(QuitFlag(Arc::new(AtomicBool::new(false))))
         .manage(app_maintenance::StartupAdmissionState::new(startup_admission))
@@ -3966,6 +4078,7 @@ fn main() -> std::process::ExitCode {
             relay_pairing_forget_local,
             relay_pairing_refresh_qr,
             set_keep_awake,
+            set_start_silent,
             set_tray_labels,
             keyboard::keyboard_get_state,
             keyboard::keyboard_update_settings,
@@ -3984,6 +4097,26 @@ fn main() -> std::process::ExitCode {
             if keyboard::window_event(window, &event) { return; }
             if window.label() != "main" {
                 return;
+            }
+            if let tauri::WindowEvent::Resized(_) = event {
+                // Dragging a resize edge emits many events; save only when the
+                // logical size actually changed and skip transient 0×0 states.
+                if let Ok(scale) = window.scale_factor() {
+                    if scale.is_finite() && scale > 0.0 {
+                        if let Ok(inner) = window.inner_size() {
+                            let logical = (inner.width as f64 / scale, inner.height as f64 / scale);
+                            if logical.0 >= 1.0 && logical.1 >= 1.0 {
+                                let app = window.app_handle();
+                                let dir = app.state::<WindowStateDir>().0.clone();
+                                let size = window_state::WindowSize { width: logical.0, height: logical.1 };
+                                let unchanged = window_state::load(&dir).sanitized() == size.sanitized();
+                                if !unchanged {
+                                    persist_main_window_size(window, &dir);
+                                }
+                            }
+                        }
+                    }
+                }
             }
             match event {
                 tauri::WindowEvent::CloseRequested { api, .. } => {

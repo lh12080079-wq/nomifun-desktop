@@ -1,5 +1,27 @@
 {
+  "discussion": {
+    "title": "多模型讨论",
+    "topicRequired": "请先填写讨论话题",
+    "participantsRequired": "至少需要选择两个模型",
+    "topicPlaceholder": "输入同一话题，例如：远程办公是否提升生产力？",
+    "rounds": "轮数",
+    "pickModel": "选择模型",
+    "add": "添加",
+    "rolePlaceholder": "立场（可选，如正方）",
+    "start": "开始讨论",
+    "stop": "停止",
+    "insert": "插入会话",
+    "clear": "清空记录",
+    "inserted": "已插入会话输入框",
+    "composerMissing": "请打开会话输入框后重试",
+    "mode": {
+      "discuss": "圆桌讨论",
+      "debate": "辩论",
+      "relay": "接龙"
+    }
+  },
   "welcome": {
+    "title": "新会话",
     "title": "新会话",
     "placeholder": "发消息、上传文件、打开文件夹或创建定时任务...",
     "linkFolder": "打开文件夹",

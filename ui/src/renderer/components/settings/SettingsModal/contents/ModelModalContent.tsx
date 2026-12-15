@@ -45,7 +45,7 @@ import EditModelGatewayModal from '@/renderer/pages/settings/components/EditMode
 import EditModeModal from '@/renderer/pages/settings/components/EditModeModal';
 import NomiScrollArea from '@/renderer/components/base/NomiScrollArea';
 import NomiModal from '@/renderer/components/base/NomiModal';
-import { useProvidersQuery } from '@/renderer/hooks/agent/useModelProviderList';
+import { useProvidersQuery, PROVIDERS_SWR_KEY } from '@/renderer/hooks/agent/useModelProviderList';
 import { AGENT_PRESET_LIBRARY_SWR_KEY } from '@/renderer/hooks/agent/useAgentPresets';
 import { useSWRConfig } from 'swr';
 import { useContainerWidth } from '@/renderer/hooks/ui/useContainerWidth';
@@ -62,6 +62,7 @@ import {
   withoutModelConfigurationTarget,
 } from '@/renderer/pages/modelHub/modelConfigurationRoute';
 import { modelAdditionTask } from '@/renderer/pages/modelHub/modelAdditionIntent';
+import { bulkAddProviderModels } from '@/renderer/pages/modelHub/bulkAddProviderModels';
 import '../model-provider.css';
 
 /**
@@ -329,6 +330,7 @@ const ModelModalContent: React.FC = () => {
   const isWide = paneWidth >= 520;
   const [collapseKey, setCollapseKey] = useState<Record<string, boolean>>({});
   const [healthCheckLoading, setHealthCheckLoading] = useState<Record<string, boolean>>({});
+  const [bulkImporting, setBulkImporting] = useState<Record<string, boolean>>({});
   const { data, mutate } = useProvidersQuery();
   const { mutate: mutateQueries } = useSWRConfig();
   const [deletion, setDeletion] = useState<{ provider: IProvider; model?: ProviderModelResponse }>();
@@ -336,6 +338,46 @@ const ModelModalContent: React.FC = () => {
   const deletionPending = useRef(false);
   const [deletionError, setDeletionError] = useState('');
   const editableProviders = useMemo(() => data ?? [], [data]);
+  /** One-click: add every catalog model this provider exposes (chat-capable). */
+  const bulkAddModels = (
+    platform: IProvider
+  ) => {
+    if (bulkImporting[platform.id]) return;
+    setBulkImporting((prev) => ({ ...prev, [platform.id]: true }));
+    void (async () => {
+      try {
+        const result = await bulkAddProviderModels(platform);
+        if (result.added.length > 0) {
+          message.success(
+            t('settings.modelBulkAdd.done', {
+              defaultValue: '已添加 {{count}} 个模型（跳过 {{skipped}} 个，失败 {{failed}} 个）',
+              count: result.added.length,
+              skipped: result.skipped.length,
+              failed: result.failed.length,
+            })
+          );
+        } else {
+          message.info(
+            t('settings.modelBulkAdd.noneAdded', {
+              defaultValue: '没有可添加的新模型（跳过 {{skipped}} 个，失败 {{failed}} 个）',
+              skipped: result.skipped.length,
+              failed: result.failed.length,
+            })
+          );
+        }
+        await mutate();
+        void mutateQueries(PROVIDERS_SWR_KEY);
+      } catch (error) {
+        message.error(
+          error instanceof Error
+            ? error.message
+            : t('settings.modelBulkAdd.failed', { defaultValue: '批量添加模型失败' })
+        );
+      } finally {
+        setBulkImporting((prev) => ({ ...prev, [platform.id]: false }));
+      }
+    })();
+  };
   const [message, messageContext] = useArcoMessage();
   const configurationTarget = useMemo(
     () => modelConfigurationTarget(searchParams),
@@ -919,6 +961,17 @@ const ModelModalContent: React.FC = () => {
                                 onClick={() => platform.platform === 'nomifun-model-gateway'
                                   ? setCollapseKey((prev) => ({ ...prev, [platform.id]: true }))
                                   : addModelModalCtrl.open({ data: platform, initialTask })}
+                              />
+                            </Tooltip>
+                            <Tooltip content={t('settings.modelBulkAdd.action', { defaultValue: '一键添加全部模型' })}>
+                              <Button
+                                size='mini'
+                                loading={bulkImporting[platform.id] === true}
+                                disabled={bulkImporting[platform.id] === true || platform.platform === 'nomifun-model-gateway'}
+                                className='model-provider-action-btn !w-28px !h-28px !min-w-28px text-t-secondary hover:text-t-primary'
+                                icon={<Copy theme='outline' size='14' />}
+                                aria-label={t('settings.modelBulkAdd.action', { defaultValue: '一键添加全部模型' })}
+                                onClick={() => bulkAddModels(platform)}
                               />
                             </Tooltip>
                               <Button

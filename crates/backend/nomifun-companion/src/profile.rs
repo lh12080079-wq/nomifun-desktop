@@ -43,6 +43,11 @@ pub struct CompanionWindowConfig {
     /// roster characters.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub custom_figure: Option<CustomFigureMeta>,
+    /// Optional circular shape for the desktop figure (`None` = the original
+    /// full silhouette). When true the desktop window clips the figure into a
+    /// circle; existing profiles deserialize to `None` unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub circular: Option<bool>,
 }
 
 /// Minutes of the local day parsed from an `"HH:mm"` quiet-hours bound.

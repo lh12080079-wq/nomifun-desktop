@@ -128,6 +128,12 @@ export async function tauriSetKeepAwake(enabled: boolean): Promise<void> {
   await invoke('set_keep_awake', { enabled });
 }
 
+/** Desktop-only: persist whether an OS autostart launch is silent. */
+export async function tauriSetStartSilently(enabled: boolean): Promise<void> {
+  const { invoke } = await import('@tauri-apps/api/core');
+  await invoke('set_start_silent', { enabled });
+}
+
 /** 本地化原生系统托盘菜单(「显示」「退出」)。Rust 侧无法解析 i18n,创建时用英文兜底,
  *  渲染层在挂载/切换语言时调用此命令传入译文。非桌面环境会抛错,由上层吞掉。
  *  Localize the native system-tray menu labels (Show / Quit) via the desktop command. */

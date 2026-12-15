@@ -4,7 +4,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { Suspense, useCallback, useEffect, useRef } from 'react';
+import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { useConfig } from '@/renderer/hooks/config/useConfig';
+import { resolveSiderLayout } from '@/common/config/siderCustomization';
+import SiderCustomizer from './SiderCustomizer';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { preloadResourceRoute } from '@renderer/components/layout/routePreload';
@@ -14,7 +17,7 @@ import { blurActiveElement } from '@renderer/utils/ui/focus';
 import { isDesktopShell } from '@renderer/utils/platform';
 import { CANVASES_PATH, MATERIALS_PATH, PROMPTS_PATH, resourceSpaceSectionForPath } from '@renderer/pages/creativeStudio/app/resourceRoutes';
 import { ENHANCED_TOOLS_PATH, enhancedToolsUrl } from '@renderer/pages/enhancedTools/routes';
-import { FileText, FullScreen } from '@icon-park/react';
+import { Drag, FileText, FullScreen } from '@icon-park/react';
 import SiderNavItem from './SiderNav/SiderNavItem';
 import { requestCreativeStudioBeforeLeave } from '@renderer/pages/creativeStudio/app/beforeLeave';
 import { readCanvasResumeLocation, rememberCanvasResumeLocation } from '@renderer/pages/creativeStudio/app/canvasResumeLocation';
@@ -62,6 +65,9 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
   const { pathname, search, hash } = location;
 
   const navigate = useNavigate();
+  const [customizing, setCustomizing] = useState(false);
+  const [siderPref] = useConfig('system.siderCustomization');
+  const siderLayout = resolveSiderLayout(siderPref);
   const { logout, status } = useAuth();
   const isSettings = pathname.startsWith('/settings');
   const currentPath = `${pathname}${search}${hash}`;
@@ -184,131 +190,69 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
           </Suspense>
         ) : (
           <div className='size-full flex flex-col gap-1px'>
-            {/* 常用 — high-frequency primary destinations */}
-            <SiderSectionHeader label={t('common.siderSection.common')} collapsed={collapsed} />
-            {/* Conversations — opens the session secondary sidebar (ContentSider) */}
-            <SiderConversationEntry
-              isActive={isSessionRoute}
-              collapsed={collapsed}
-              siderTooltipProps={siderTooltipProps}
-              onClick={handleConversationClick}
-            />
-            {/* Agent authoring workbench */}
-            <SiderAgentEntry
-              isActive={pathname === '/agent' || pathname.startsWith('/agent-sessions/')}
-              collapsed={collapsed}
-              siderTooltipProps={siderTooltipProps}
-              onClick={handleAgentClick}
-            />
-            {/* Work partner (桌面伙伴) */}
-            <SiderNomiEntry
-              isActive={pathname === '/nomi'}
-              collapsed={collapsed}
-              siderTooltipProps={siderTooltipProps}
-              onClick={handleNomiClick}
-            />
-            <SiderNavItem
-              label={t('creativeStudio.navigation.canvases', { defaultValue: '我的画布' })}
-              icon={<FullScreen theme='outline' size={collapsed ? 20 : 16} fill='currentColor' />}
-              isActive={pathname === CANVASES_PATH || pathname.startsWith(CANVASES_PATH + '/')}
-              collapsed={collapsed} siderTooltipProps={siderTooltipProps} onClick={handleCanvasClick}
-            />
-            {/* 数据空间 — data & storage (文件管理 reserved for later) */}
-            <SiderSectionHeader label={t('common.siderSection.data')} collapsed={collapsed} />
-            {/* Knowledge base */}
-            <SiderKnowledgeEntry
-              isActive={pathname.startsWith('/knowledge')}
-              collapsed={collapsed}
-              siderTooltipProps={siderTooltipProps}
-              onClick={handleKnowledgeClick}
-            />
-            {/* Materials and templates share one resource destination. */}
-            <div
-              className='shrink-0'
-              onMouseEnter={() => void preloadResourceRoute(lastResourcePathRef.current)}
-              onFocusCapture={() => void preloadResourceRoute(lastResourcePathRef.current)}
-            >
-              <SiderResourceSpaceEntry
-                isActive={resourceSpaceSectionForPath(pathname) !== null}
-                collapsed={collapsed}
-                siderTooltipProps={siderTooltipProps}
-                onClick={handleResourceSpaceClick}
-              />
-            </div>
-            <SiderNavItem
-              label={t('creativeStudio.navigation.prompts', { defaultValue: '提示词库' })}
-              icon={<FileText theme='outline' size={collapsed ? 20 : 16} fill='currentColor' />}
-              isActive={pathname === PROMPTS_PATH} collapsed={collapsed} siderTooltipProps={siderTooltipProps}
-              onClick={() => navTo(PROMPTS_PATH)}
-            />
-            {/* 自动化 — automation platforms */}
-            <SiderSectionHeader label={t('common.siderSection.automation')} collapsed={collapsed} />
-            {/* Scheduled tasks */}
-            <SiderScheduledEntry
-              isActive={pathname === '/scheduled'}
-              collapsed={collapsed}
-              siderTooltipProps={siderTooltipProps}
-              onClick={handleScheduledClick}
-            />
-            {/* Requirements platform */}
-            <SiderRequirementsEntry
-              isActive={pathname.startsWith('/requirements')}
-              collapsed={collapsed}
-              siderTooltipProps={siderTooltipProps}
-              onClick={handleRequirementsClick}
-            />
-            {/* 扩展 — MCP & 技能 */}
-            <SiderSectionHeader label={t('common.siderSection.tools')} collapsed={collapsed} />
-            <SiderEnhancedToolsEntry
-              isActive={pathname.startsWith(ENHANCED_TOOLS_PATH)}
-              collapsed={collapsed}
-              siderTooltipProps={siderTooltipProps}
-              onClick={handleEnhancedToolsClick}
-            />
-            {/* 服务 — hosted applications and public-facing customer service. */}
-            <SiderSectionHeader label={t('common.siderSection.services')} collapsed={collapsed} />
-            <SiderAppEntry
-              isActive={pathname.startsWith('/apps')}
-              collapsed={collapsed}
-              siderTooltipProps={siderTooltipProps}
-              onClick={handleAppClick}
-            />
-            <SiderCustomerServiceEntry
-              isActive={pathname.startsWith('/customer-service')}
-              collapsed={collapsed}
-              siderTooltipProps={siderTooltipProps}
-              onClick={handleCustomerServiceClick}
-            />
+            {siderLayout.map((item, index) => {
+              if (!item.visible) return null;
+              const previous = [...siderLayout.slice(0, index)].reverse().find((entry) => entry.visible);
+              const showHeader = !previous || previous.groupKey !== item.groupKey;
+              const header = showHeader ? <SiderSectionHeader key={`${item.id}-header`} label={t(item.groupKey)} collapsed={collapsed} /> : null;
+              let entry: React.ReactNode;
+              switch (item.id) {
+                case 'conversation':
+                  entry = <SiderConversationEntry isActive={isSessionRoute} collapsed={collapsed} siderTooltipProps={siderTooltipProps} onClick={handleConversationClick} />; break;
+                case 'agent':
+                  entry = <SiderAgentEntry isActive={pathname === '/agent' || pathname.startsWith('/agent-sessions/')} collapsed={collapsed} siderTooltipProps={siderTooltipProps} onClick={handleAgentClick} />; break;
+                case 'nomi':
+                  entry = <SiderNomiEntry isActive={pathname === '/nomi'} collapsed={collapsed} siderTooltipProps={siderTooltipProps} onClick={handleNomiClick} />; break;
+                case 'canvases':
+                  entry = <SiderNavItem label={t('creativeStudio.navigation.canvases', { defaultValue: '我的画布' })} icon={<FullScreen theme='outline' size={collapsed ? 20 : 16} fill='currentColor' />} isActive={pathname === CANVASES_PATH || pathname.startsWith(CANVASES_PATH + '/')} collapsed={collapsed} siderTooltipProps={siderTooltipProps} onClick={handleCanvasClick} />; break;
+                case 'knowledge':
+                  entry = <SiderKnowledgeEntry isActive={pathname.startsWith('/knowledge')} collapsed={collapsed} siderTooltipProps={siderTooltipProps} onClick={handleKnowledgeClick} />; break;
+                case 'resources':
+                  entry = <div className='shrink-0' onMouseEnter={() => void preloadResourceRoute(lastResourcePathRef.current)} onFocusCapture={() => void preloadResourceRoute(lastResourcePathRef.current)}><SiderResourceSpaceEntry isActive={resourceSpaceSectionForPath(pathname) !== null} collapsed={collapsed} siderTooltipProps={siderTooltipProps} onClick={handleResourceSpaceClick} /></div>; break;
+                case 'prompts':
+                  entry = <SiderNavItem label={t('creativeStudio.navigation.prompts', { defaultValue: '提示词库' })} icon={<FileText theme='outline' size={collapsed ? 20 : 16} fill='currentColor' />} isActive={pathname === PROMPTS_PATH} collapsed={collapsed} siderTooltipProps={siderTooltipProps} onClick={() => navTo(PROMPTS_PATH)} />; break;
+                case 'scheduled':
+                  entry = <SiderScheduledEntry isActive={pathname === '/scheduled'} collapsed={collapsed} siderTooltipProps={siderTooltipProps} onClick={handleScheduledClick} />; break;
+                case 'requirements':
+                  entry = <SiderRequirementsEntry isActive={pathname.startsWith('/requirements')} collapsed={collapsed} siderTooltipProps={siderTooltipProps} onClick={handleRequirementsClick} />; break;
+                case 'enhanced':
+                  entry = <SiderEnhancedToolsEntry isActive={pathname.startsWith(ENHANCED_TOOLS_PATH)} collapsed={collapsed} siderTooltipProps={siderTooltipProps} onClick={handleEnhancedToolsClick} />; break;
+                case 'apps':
+                  entry = <SiderAppEntry isActive={pathname.startsWith('/apps')} collapsed={collapsed} siderTooltipProps={siderTooltipProps} onClick={handleAppClick} />; break;
+                case 'customerService':
+                  entry = <SiderCustomerServiceEntry isActive={pathname.startsWith('/customer-service')} collapsed={collapsed} siderTooltipProps={siderTooltipProps} onClick={handleCustomerServiceClick} />; break;
+                default:
+                  entry = null;
+              }
+              return <React.Fragment key={item.id}>{header}{entry}</React.Fragment>;
+            })}
           </div>
         )}
       </div>
       {/* Bottom pinned settings group. */}
       <div className='shrink-0 mt-auto pt-5px flex flex-col gap-1px border-t border-solid border-[var(--color-border-2)] border-l-0 border-r-0 border-b-0'>
-        <>
-            {/* 设置 — section label; the enclosing border-t already separates this region when collapsed */}
-            <SiderSectionHeader label={t('common.siderSection.settings')} collapsed={collapsed} collapsedRule={false} />
-            <SiderModelHubEntry
-              isActive={pathname.startsWith('/models')}
-              collapsed={collapsed}
-              siderTooltipProps={siderTooltipProps}
-              onClick={handleModelHubClick}
-            />
-            <SiderOpenCapabilitiesEntry
-              isActive={pathname.startsWith('/connections')}
-              collapsed={collapsed}
-              siderTooltipProps={siderTooltipProps}
-              onClick={handleOpenCapabilitiesClick}
-            />
-            <SiderFooter
-              isSettings={isSettings}
-              collapsed={collapsed}
-              siderTooltipProps={siderTooltipProps}
-              onSettingsClick={handleSettingsClick}
-              showLogout={showLogout}
-              onLogoutClick={handleLogout}
-            />
-        </>
+        {!isSettings && (
+          <SiderNavItem
+            label={t('common.sidebar.customize')}
+            icon={<Drag theme='outline' size={collapsed ? 20 : 16} fill='currentColor' />}
+            collapsed={collapsed}
+            siderTooltipProps={siderTooltipProps}
+            onClick={() => setCustomizing(true)}
+          />
+        )}
+        <SiderSectionHeader label={t('common.siderSection.settings')} collapsed={collapsed} collapsedRule={false} />
+        <SiderModelHubEntry isActive={pathname.startsWith('/models')} collapsed={collapsed} siderTooltipProps={siderTooltipProps} onClick={handleModelHubClick} />
+        <SiderOpenCapabilitiesEntry isActive={pathname.startsWith('/connections')} collapsed={collapsed} siderTooltipProps={siderTooltipProps} onClick={handleOpenCapabilitiesClick} />
+        <SiderFooter
+          isSettings={isSettings}
+          collapsed={collapsed}
+          siderTooltipProps={siderTooltipProps}
+          onSettingsClick={handleSettingsClick}
+          showLogout={showLogout}
+          onLogoutClick={handleLogout}
+        />
       </div>
+      {!isSettings && <SiderCustomizer visible={customizing} onClose={() => setCustomizing(false)} preference={siderPref} />}
     </div>
   );
 };
