@@ -5,7 +5,7 @@ use nomifun_api_types::{GitHubReleaseAsset, UpdateCheckRequest, UpdateCheckResul
 use nomifun_common::AppError;
 use serde::Deserialize;
 
-const DEFAULT_REPO: &str = "nomifun/nomifun-app";
+const DEFAULT_REPO: &str = "lh12080079-wq/nomifun-desktop";
 const GITHUB_API_BASE: &str = "https://api.github.com";
 
 /// Service that checks GitHub Releases for available updates.
@@ -174,6 +174,30 @@ fn parse_version(s: &str) -> Option<semver::Version> {
     semver::Version::parse(stripped).ok()
 }
 
+/// Whether `candidate` belongs to the same fork prerelease lineage as
+/// `current` (for example `0.8.22-yiyi-no.4` and `0.8.22-yiyi-no.5`).
+///
+/// Fork builds carry a numeric prerelease suffix; upstream releases such as
+/// `v0.8.24` compare higher under SemVer by major/minor/patch and must not be
+/// offered as updates to a fork build.
+fn same_fork_prerelease_lineage(current: &semver::Version, candidate: &semver::Version) -> bool {
+    let Some((current_prefix, current_number)) = current.pre.as_str().rsplit_once('.') else {
+        return false;
+    };
+    let Some((candidate_prefix, candidate_number)) = candidate.pre.as_str().rsplit_once('.') else {
+        return false;
+    };
+    current.major == candidate.major
+        && current.minor == candidate.minor
+        && current.patch == candidate.patch
+        && !current_prefix.is_empty()
+        && current_prefix == candidate_prefix
+        && !current_number.is_empty()
+        && !candidate_number.is_empty()
+        && current_number.bytes().all(|b| b.is_ascii_digit())
+        && candidate_number.bytes().all(|b| b.is_ascii_digit())
+}
+
 /// Find the best available release that is newer than `current`.
 fn find_best_release(
     releases: &[GitHubRelease],
@@ -189,15 +213,20 @@ fn find_best_release(
         if release.draft {
             continue;
         }
-        // Skip prereleases unless requested
-        if release.prerelease && !include_prerelease {
-            continue;
-        }
         let version = match parse_version(&release.tag_name) {
             Some(v) => v,
             None => continue,
         };
-        if !include_prerelease && !version.pre.is_empty() {
+        if current.pre.is_empty() {
+            // Skip prereleases unless requested
+            if release.prerelease && !include_prerelease {
+                continue;
+            }
+            if !include_prerelease && !version.pre.is_empty() {
+                continue;
+            }
+        } else if !same_fork_prerelease_lineage(current, &version) {
+            // Fork builds only update within their own prerelease lineage.
             continue;
         }
         // Must be newer than current
@@ -431,6 +460,43 @@ mod tests {
         let best = find_best_release(&releases, &current, false, "darwin", "arm64");
         assert!(best.is_some());
         assert_eq!(best.unwrap().version, "2.0.0");
+    }
+
+    #[test]
+    fn test_default_repo_is_the_fork() {
+        assert_eq!(DEFAULT_REPO, "lh12080079-wq/nomifun-desktop");
+    }
+
+    #[test]
+    fn fork_suffix_versions_compare_numerically() {
+        let current = parse_version("0.8.22-yiyi-no.4").unwrap();
+        let newer = vec![make_release("v0.8.22-yiyi-no.5", false, false, vec![])];
+        assert_eq!(
+            find_best_release(&newer, &current, false, "win32", "x64").unwrap().version,
+            "0.8.22-yiyi-no.5"
+        );
+
+        let same = vec![make_release("v0.8.22-yiyi-no.4", false, false, vec![])];
+        assert!(find_best_release(&same, &current, false, "win32", "x64").is_none());
+
+        let older = vec![make_release("v0.8.22-yiyi-no.3", false, false, vec![])];
+        assert!(find_best_release(&older, &current, false, "win32", "x64").is_none());
+
+        let higher = vec![make_release("v0.8.22-yiyi-no.10", false, false, vec![])];
+        assert_eq!(
+            find_best_release(&higher, &current, false, "win32", "x64").unwrap().version,
+            "0.8.22-yiyi-no.10"
+        );
+    }
+
+    #[test]
+    fn fork_current_ignores_upstream_release() {
+        let current = parse_version("0.8.22-yiyi-no.4").unwrap();
+        let releases = vec![
+            make_release("v0.8.24", false, false, vec![]),
+            make_release("v0.8.23", false, false, vec![]),
+        ];
+        assert!(find_best_release(&releases, &current, true, "win32", "x64").is_none());
     }
 
     #[test]

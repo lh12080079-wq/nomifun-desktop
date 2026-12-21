@@ -13,6 +13,9 @@ export interface UpdateReleaseInfo {
   publishedAt?: string;
   prerelease: boolean;
   draft: boolean;
+  /** Direct installer asset URL from the fork GitHub release (or release page). */
+  downloadUrl?: string;
+  assetName?: string;
 }
 
 export interface UpdateCheckResult {

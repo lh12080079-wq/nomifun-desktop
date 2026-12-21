@@ -2,7 +2,7 @@
 
 <div align="center">
 
-<a href="https://www.nomifun.com">
+<a href="https://github.com/lh12080079-wq/nomifun-desktop">
   <img src="docs/images/readme/zh/home.png" alt="NomiFun Desktop 首页与两位自定义伙伴" width="100%">
 </a>
 
@@ -17,14 +17,14 @@
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/License-Apache_2.0-FF6F91?style=for-the-badge"></a>
   <img alt="Platform" src="https://img.shields.io/badge/平台-macOS%20%7C%20Windows%20%7C%20Linux-7583B2?style=for-the-badge">
   <img alt="Status" src="https://img.shields.io/badge/状态-pre--1.0-FBBF24?style=for-the-badge">
-  <a href="https://www.nomifun.com"><img alt="Website" src="https://img.shields.io/badge/官网-nomifun.com-FF6F91?style=for-the-badge"></a>
+  <a href="https://github.com/lh12080079-wq/nomifun-desktop"><img alt="Project" src="https://img.shields.io/badge/项目-忆乂版-FF6F91?style=for-the-badge"></a>
 </p>
 
 <p>
   <img alt="Built with Tauri 2" src="https://img.shields.io/badge/Tauri-2-24C8DB?style=flat-square&logo=tauri&logoColor=white">
   <img alt="Rust 2024" src="https://img.shields.io/badge/Rust-edition_2024-CE412B?style=flat-square&logo=rust&logoColor=white">
   <img alt="React 19" src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=white">
-  <a href="https://github.com/nomifun/nomifun-desktop/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/nomifun/nomifun-desktop?style=flat-square&color=FF6F91"></a>
+  <a href="https://github.com/lh12080079-wq/nomifun-desktop"><img alt="Stars" src="https://img.shields.io/github/stars/lh12080079-wq/nomifun-desktop?style=flat-square&color=FF6F91"></a>
 </p>
 
 <p>
@@ -32,16 +32,18 @@
 </p>
 
 <p>
-  <a href="https://www.nomifun.com">🌐 官网</a>&nbsp;·&nbsp;
-  <a href="https://www.nomifun.com/zh/docs/">📖 文档</a>&nbsp;·&nbsp;
+  <a href="https://github.com/lh12080079-wq/nomifun-desktop">🌐 项目主页</a>&nbsp;·&nbsp;
+  <a href="https://github.com/lh12080079-wq/nomifun-desktop#readme">📖 项目说明</a>&nbsp;·&nbsp;
   <a href="#-快速开始">🚀 快速开始</a>&nbsp;·&nbsp;
-  <a href="https://github.com/nomifun/nomifun-desktop/releases">📦 下载</a>&nbsp;·&nbsp;
-  <a href="https://gitee.com/nomifun/nomifun-desktop">🇨🇳 Gitee 源码</a>&nbsp;·&nbsp;
-  <a href="https://www.nomifun.com/download">官网下载</a>&nbsp;·&nbsp;
+  <a href="https://github.com/lh12080079-wq/nomifun-desktop/releases">📦 下载</a>&nbsp;·&nbsp;
+  <a href="https://github.com/lh12080079-wq/nomifun-desktop/issues">🐛 反馈</a>&nbsp;·&nbsp;
+  <a href="https://github.com/lh12080079-wq/nomifun-desktop/releases/latest">最新版下载</a>&nbsp;·&nbsp;
   <a href="#-联系我们--社区">💬 社区</a>
 </p>
 
 </div>
+
+> **忆乂版说明**：本仓库是忆乂维护的 NomiFun 忆乂版分支（版本 `0.8.22-yiyi-no.N`），发布与问题反馈见 [lh12080079-wq/nomifun-desktop](https://github.com/lh12080079-wq/nomifun-desktop)。上游项目为 [nomifun/nomifun-desktop](https://github.com/nomifun/nomifun-desktop)（Apache-2.0）。
 
 ---
 
@@ -77,7 +79,7 @@ NomiFun Desktop 是本地 AI 工作站，同一套 Rust 后端由 Tauri 桌面�
 
 | 项目 | 职责 |
 | --- | --- |
-| [Desktop](https://github.com/nomifun/nomifun-desktop) | 本地数据、模型、Agent 会话、工具、执行与 WebUI；即本仓库 |
+| [Desktop（忆乂版）](https://github.com/lh12080079-wq/nomifun-desktop) | 本地数据、模型、Agent 会话、工具、执行与 WebUI；即本仓库（上游：[nomifun/nomifun-desktop](https://github.com/nomifun/nomifun-desktop)） |
 | [Mobile](https://github.com/nomifun/nomifun-mobile) | 连接 Desktop 的独立移动客户端 |
 | [NomiRelay](https://github.com/nomifun/nomifun-net-infra) | 可选的远程连接基础设施 |
 | [Portal](https://github.com/nomifun/nomifun-protal) | 产品网站与发布文档镜像 |
@@ -95,14 +97,14 @@ renderer 支持桌面浏览器和 Tauri 窗口，最小视口为 **880×600**。
 
 ## 🚀 快速开始
 
-从 [GitHub Releases](https://github.com/nomifun/nomifun-desktop/releases) 下载安装包。
-也可从[官网下载](https://www.nomifun.com/download)获取安装包。
+从 [GitHub Releases](https://github.com/lh12080079-wq/nomifun-desktop/releases) 下载安装包。
+也可从[最新 Release](https://github.com/lh12080079-wq/nomifun-desktop/releases/latest) 获取安装包。
 先阅读[安装](docs/getting-started/installation.zh.md)，再按[快速开始](docs/getting-started/quick-start.zh.md) 配置。
 
 从源码开发需要 Rust 工具链、Bun 与对应平台的 Tauri 依赖，前提见[开发指南](docs/contributing/development.zh.md)：
 
 ```bash
-git clone https://github.com/nomifun/nomifun-desktop.git
+git clone https://github.com/lh12080079-wq/nomifun-desktop.git
 cd nomifun-desktop
 bun install
 bun run dev
@@ -220,7 +222,7 @@ NomiFun 非常需要你的加入来壮大 —— 代码贡献、社区运营、�
 - 阅读 [`CONTRIBUTING.zh-CN.md`](CONTRIBUTING.zh-CN.md) 完成环境搭建、了解检查阶梯；英文版见 [`CONTRIBUTING.md`](CONTRIBUTING.md)。
 - 友善相待 —— 见 [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)。
 - 发现漏洞？请按 [`SECURITY.md`](SECURITY.md) 操作。
-- 从 [open issues](https://github.com/nomifun/nomifun-desktop/issues) 找一个起点。
+- 从 [open issues](https://github.com/lh12080079-wq/nomifun-desktop/issues) 找一个起点。
 
 ---
 
@@ -257,9 +259,9 @@ GitHub Issues。
 
 | 渠道 | 入口 |
 |---|---|
-| 🌐 **官网** | [www.nomifun.com](https://www.nomifun.com) |
-| 🐙 **问题反馈** | [github.com/nomifun/nomifun-desktop/issues](https://github.com/nomifun/nomifun-desktop/issues) |
-| 📮 **联系页** | [www.nomifun.com/contact](https://www.nomifun.com/contact) |
+| 🌐 **项目主页** | [github.com/lh12080079-wq/nomifun-desktop](https://github.com/lh12080079-wq/nomifun-desktop) |
+| 🐙 **问题反馈** | [github.com/lh12080079-wq/nomifun-desktop/issues](https://github.com/lh12080079-wq/nomifun-desktop/issues) |
+| 📮 **上游项目** | [github.com/nomifun/nomifun-desktop](https://github.com/nomifun/nomifun-desktop) |
 | 📕 **小红书** | [NomiFun](https://xhslink.com/m/4x6ti8n6cA1) |
 | 📺 **哔哩哔哩** | [NomiFun](https://b23.tv/0UhgKDh) · [演示视频](https://www.bilibili.com/video/BV1kwKZ6UE5X/) |
 | 🎵 **抖音** | [NomiFun](https://v.douyin.com/MDT5QVdYaJk/) |

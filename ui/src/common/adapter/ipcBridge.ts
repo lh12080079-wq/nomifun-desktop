@@ -75,12 +75,10 @@ import {
 } from './tauriShell';
 import {
   autoUpdateStatusEmitter,
-  tauriUpdateCheck,
   tauriUpdateCurrentVersion,
   tauriUpdateDownload,
   tauriUpdatePackageSnapshot,
   tauriUpdateInstallAndRelaunch,
-  tauriUpdaterInstallContextSnapshot,
 } from './tauriUpdater';
 import type {
   IMcpServer,
@@ -255,9 +253,8 @@ import type {
 } from '../types/agentExecution/agentExecutionTemplateTypes';
 import type {
   UpdateCheckResult,
-  UpdateReleaseInfo,
 } from '../update/updateTypes';
-import { DESKTOP_RELEASES_PAGE } from '../update/releaseSource';
+import { checkForkUpdateShared } from '../update/forkUpdate';
 import { uuidv7 } from '../utils/uuidv7';
 import {
   fromApiConversation,
@@ -1347,9 +1344,12 @@ export const dataBackup = {
 // Update — native Tauri updater
 // ---------------------------------------------------------------------------
 
-// The modal displays release metadata through update.check and uses autoUpdate
-// for native verified-package download and installation. Both surfaces are
-// shell-gated; the WebUI receives only their safe fallbacks.
+// The modal displays release metadata through update.check. The 忆乂 fork
+// checks the public GitHub Releases API instead of the Tauri updater because
+// the fork has no minisign signing key for a signed latest.json; new versions
+// are offered with a direct download/release link. Both surfaces remain
+// shell-gated; the WebUI receives only their safe fallbacks. A failed check
+// degrades silently to "no update" rather than showing an error popup.
 
 export const update = {
   open: noopEmitter<{ source?: 'menu' | 'about' }>(),
@@ -1357,19 +1357,8 @@ export const update = {
     // Reuses the check started by autoUpdate.check (the modal calls that first),
     // so this is the SAME round-trip, not a second network call.
     const currentVersion = await tauriUpdateCurrentVersion();
-    const info = await tauriUpdateCheck(false);
-    if (!info) {
-      return { success: true, data: { currentVersion, updateAvailable: false } };
-    }
-    const latest: UpdateReleaseInfo = {
-      tagName: `v${info.version}`,
-      version: info.version,
-      body: info.releaseNotes,
-      htmlUrl: DESKTOP_RELEASES_PAGE,
-      prerelease: false,
-      draft: false,
-    };
-    return { success: true, data: { currentVersion, updateAvailable: true, latest } };
+    const data = await checkForkUpdateShared(currentVersion, false);
+    return { success: true, data };
   }, { success: false, msg: 'Updater is unavailable outside the desktop shell' }),
 };
 
@@ -1392,28 +1381,36 @@ export const autoUpdate = {
       packageVersion?: string | null;
       /** Whether this process may replace its own bundle, and why not. */
       installContext?: import('./tauriUpdateInstall').UpdaterInstallContext | null;
+      /** Fork releases are downloaded from GitHub; no signed native package exists. */
+      manualDownload?: boolean;
+      downloadUrl?: string;
+      htmlUrl?: string;
     }>,
     void
   >(async () => {
     // `force` so each modal open / retry performs a fresh check; update.check
     // (called right after) then reuses this same in-flight result.
-    const info = await tauriUpdateCheck(true);
+    const currentVersion = await tauriUpdateCurrentVersion();
+    const result = await checkForkUpdateShared(currentVersion, true);
     const snapshot = await tauriUpdatePackageSnapshot();
     const slot = {
       retainedVersion: snapshot?.state === 'ready' ? (snapshot.version ?? null) : null,
       packageState: snapshot?.state ?? null,
       packageVersion: snapshot?.version ?? null,
     };
-    if (!info) return { success: true, data: slot };
-    // Only queried when an update exists: the native command logs a warning on
-    // every refused call, so an up-to-date check must not trip it.
-    const installContext = await tauriUpdaterInstallContextSnapshot();
+    if (!result.updateAvailable || !result.latest) return { success: true, data: slot };
     return {
       success: true,
       data: {
-        updateInfo: { version: info.version, releaseDate: info.releaseDate, releaseNotes: info.releaseNotes },
+        updateInfo: {
+          version: result.latest.version,
+          releaseDate: result.latest.publishedAt,
+          releaseNotes: result.latest.body,
+        },
         ...slot,
-        installContext,
+        manualDownload: true,
+        downloadUrl: result.latest.downloadUrl ?? result.latest.htmlUrl,
+        htmlUrl: result.latest.htmlUrl,
       },
     };
   }, { success: false }),

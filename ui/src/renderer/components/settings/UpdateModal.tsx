@@ -23,7 +23,12 @@ import {
   type UpdaterInstallContext,
 } from '@/common/adapter/tauriUpdateInstall';
 import { reportNoUpdateAvailable, reportUpdateAvailable } from '@renderer/hooks/system/useUpdateAvailability';
-import { DESKTOP_RELEASES_PAGE } from '@/common/update/releaseSource';
+import {
+  DESKTOP_RELEASES_PAGE,
+  FORK_ISSUES_URL,
+  FORK_LATEST_RELEASE_PAGE,
+  FORK_REPOSITORY_URL,
+} from '@/common/update/releaseSource';
 import './UpdateModal.css';
 
 type UpdateStatus =
@@ -45,10 +50,10 @@ const formatVersion = (version?: string | null) => {
   return version.startsWith('v') ? version : `v${version}`;
 };
 
-const OFFICIAL_DOWNLOAD_URL = 'https://www.nomifun.com/download';
-const PRODUCT_WEBSITE_URL = 'https://www.nomifun.com';
-const PRODUCT_CONTACT_URL = 'https://www.nomifun.com/contact';
-const GITHUB_ISSUES_PAGE = 'https://github.com/nomifun/nomifun-tauri/issues';
+const OFFICIAL_DOWNLOAD_URL = FORK_LATEST_RELEASE_PAGE;
+const PRODUCT_WEBSITE_URL = FORK_REPOSITORY_URL;
+const PRODUCT_CONTACT_URL = FORK_ISSUES_URL;
+const GITHUB_ISSUES_PAGE = FORK_ISSUES_URL;
 
 const UpdateModal: React.FC = () => {
   const { t } = useTranslation();
@@ -61,6 +66,7 @@ const UpdateModal: React.FC = () => {
   const [installPhase, setInstallPhase] = useState<AutoUpdateInstallPhase>('preparing');
   const [errorMsg, setErrorMsg] = useState('');
   const [releasePageUrl, setReleasePageUrl] = useState('');
+  const [manualDownloadUrl, setManualDownloadUrl] = useState('');
   // Whether the native updater has an installable release.
   const [autoUpdateAvailable, setAutoUpdateAvailable] = useState(false);
   const [autoUpdateInfo, setAutoUpdateInfo] = useState<{ version: string; releaseNotes?: string } | null>(null);
@@ -88,6 +94,7 @@ const UpdateModal: React.FC = () => {
     downloadVersionRef.current = null;
     setErrorMsg('');
     setReleasePageUrl('');
+    setManualDownloadUrl('');
     setAutoUpdateAvailable(false);
     setAutoUpdateInfo(null);
     setInstallBlock(null);
@@ -97,6 +104,13 @@ const UpdateModal: React.FC = () => {
     const target = releasePageUrl || DESKTOP_RELEASES_PAGE;
     void ipcBridge.shell.openExternal.invoke(target).catch((error) => {
       console.error('Failed to open release page:', error);
+    });
+  };
+
+  const openManualDownload = () => {
+    const target = manualDownloadUrl || releasePageUrl || DESKTOP_RELEASES_PAGE;
+    void ipcBridge.shell.openExternal.invoke(target).catch((error) => {
+      console.error('Failed to open update download link:', error);
     });
   };
 
@@ -131,7 +145,7 @@ const UpdateModal: React.FC = () => {
     setPresentation('compact');
     setStatus('checking');
     try {
-      // Ask the native updater for the release and retained package state.
+      // Ask the fork GitHub API check for the release and retained package state.
       let autoUpdateOk = false;
       let retainedVersion: string | null = null;
       let packageState: import('@/common/adapter/tauriShell').TauriUpdatePackageState | null = null;
@@ -140,6 +154,7 @@ const UpdateModal: React.FC = () => {
       // Captured locally: setAutoUpdateInfo below only lands on the NEXT render,
       // so reading that state back in this same pass would see a stale version.
       let autoUpdateVersion = '';
+      let manualFromAuto = '';
       try {
         const res = await ipcBridge.autoUpdate.check.invoke();
         retainedVersion = res?.data?.retainedVersion ?? null;
@@ -147,13 +162,19 @@ const UpdateModal: React.FC = () => {
         packageVersion = res?.data?.packageVersion ?? null;
         installContext = res?.data?.installContext ?? null;
         if (res?.success && res.data?.updateInfo) {
-          autoUpdateOk = true;
           autoUpdateVersion = res.data.updateInfo.version;
-          reportUpdateAvailable(res.data.updateInfo.version);
           setAutoUpdateInfo({
             version: res.data.updateInfo.version,
             releaseNotes: res.data.updateInfo.releaseNotes,
           });
+          if (res.data.manualDownload) {
+            // 忆乂 fork: GitHub API check found a release but there is no
+            // signed native package, so show the release/asset download link.
+            manualFromAuto = res.data.downloadUrl || res.data.htmlUrl || '';
+          } else {
+            autoUpdateOk = true;
+            reportUpdateAvailable(res.data.updateInfo.version);
+          }
         } else if (res?.msg) {
           console.warn('Auto-update check failed, using manual mode:', res.msg);
         }
@@ -162,10 +183,21 @@ const UpdateModal: React.FC = () => {
       }
       setAutoUpdateAvailable(autoUpdateOk);
 
-      // Always run manual check for version info and release notes
-      const res = await ipcBridge.update.check.invoke();
+      // Always run the metadata check for version info and release notes. A
+      // failed check is silent: no error popup, just the neutral result.
+      let res: Awaited<ReturnType<typeof ipcBridge.update.check.invoke>> | null = null;
+      try {
+        res = await ipcBridge.update.check.invoke();
+      } catch (err) {
+        console.warn('Update check failed; degrading silently:', err);
+      }
       if (!res?.success) {
-        throw new Error(res?.msg || t('update.checkFailed'));
+        setUpdateInfo(null);
+        setReleasePageUrl(DESKTOP_RELEASES_PAGE);
+        setManualDownloadUrl('');
+        reportNoUpdateAvailable();
+        setStatus('upToDate');
+        return;
       }
       setCurrentVersion(res.data?.currentVersion || '');
 
@@ -196,29 +228,29 @@ const UpdateModal: React.FC = () => {
         return;
       }
 
-      // Manual mode
+      // Manual / GitHub release mode (忆乂 fork)
       if (res.data?.updateAvailable && res.data.latest) {
         reportUpdateAvailable(res.data.latest.version);
         setUpdateInfo(res.data.latest);
         setReleasePageUrl(res.data.latest.htmlUrl || '');
-        setErrorMsg(t('update.noCompatibleAssetManual'));
+        setManualDownloadUrl(res.data.latest.downloadUrl || manualFromAuto || res.data.latest.htmlUrl || '');
+        setErrorMsg('');
         setStatus('available');
         return;
       }
 
       setUpdateInfo(res.data?.latest || null);
       setReleasePageUrl(res.data?.latest?.htmlUrl || '');
+      setManualDownloadUrl('');
       reportNoUpdateAvailable();
       setStatus('upToDate');
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      console.error('Update check failed:', err);
-      const errorMessageKey = getUpdateErrorMessageKey(msg);
-      setErrorMsg(errorMessageKey === 'update.releaseFeedUnavailable' ? t(errorMessageKey) : msg || t(errorMessageKey));
-      if (errorMessageKey === 'update.releaseFeedUnavailable') {
-        setReleasePageUrl((url) => url || DESKTOP_RELEASES_PAGE);
-      }
-      setStatus('error');
+      // Check failures must never open an error popup; keep the neutral surface.
+      console.warn('Update check failed; degrading silently:', err);
+      setErrorMsg('');
+      setManualDownloadUrl('');
+      reportNoUpdateAvailable();
+      setStatus('upToDate');
     }
   };
 
@@ -511,10 +543,28 @@ const UpdateModal: React.FC = () => {
         {status === 'available' && (
           <>
             {renderVersionRow(availableVersion)}
+            {manualDownloadUrl && (
+              <div className='update-compact-card__muted'>
+                <button
+                  type='button'
+                  className='update-compact-card__detail-link'
+                  onClick={openManualDownload}
+                  title={manualDownloadUrl}
+                >
+                  {updateInfo?.assetName || manualDownloadUrl}
+                </button>
+              </div>
+            )}
             <div className='update-compact-card__actions'>
-              <Button type='primary' size='mini' onClick={startDownload} className='update-compact-card__action'>
-                {t('update.updateNow')}
-              </Button>
+              {manualDownloadUrl ? (
+                <Button type='primary' size='mini' onClick={openManualDownload} className='update-compact-card__action'>
+                  {t('update.goToDownload')}
+                </Button>
+              ) : (
+                <Button type='primary' size='mini' onClick={startDownload} className='update-compact-card__action'>
+                  {t('update.updateNow')}
+                </Button>
+              )}
               <Button size='mini' onClick={handleClose} className='update-compact-card__action'>
                 {t('update.later')}
               </Button>
@@ -657,7 +707,21 @@ const UpdateModal: React.FC = () => {
                 <div className='update-modal__details-label'>{t('update.detailsLabel')}</div>
               </div>
 
-              {!autoUpdateAvailable && (
+              {manualDownloadUrl && (
+                <div className='update-modal__meta-row'>
+                  <span className='update-modal__meta-label'>{t('update.downloadLinkLabel')}</span>
+                  <button
+                    type='button'
+                    onClick={openManualDownload}
+                    title={manualDownloadUrl}
+                    className='update-modal__inline-link'
+                  >
+                    {updateInfo?.assetName || manualDownloadUrl}
+                  </button>
+                </div>
+              )}
+
+              {!autoUpdateAvailable && !manualDownloadUrl && (
                 <div className='update-modal__compatibility-warning'>
                   {t('update.noCompatibleAssetManual')}
                 </div>
@@ -716,7 +780,11 @@ const UpdateModal: React.FC = () => {
             </div>
             {disclaimer}
             <div className='update-modal__actions'>
-              {status === 'installBlocked' || (!autoUpdateAvailable && releasePageUrl) ? (
+              {manualDownloadUrl ? (
+                <Button type='primary' size='small' onClick={openManualDownload} className='update-modal__action'>
+                  {t('update.goToDownload')}
+                </Button>
+              ) : status === 'installBlocked' || (!autoUpdateAvailable && releasePageUrl) ? (
                 <Button type='primary' size='small' onClick={openReleasePage} className='update-modal__action'>
                   {t('update.goToRelease')}
                 </Button>

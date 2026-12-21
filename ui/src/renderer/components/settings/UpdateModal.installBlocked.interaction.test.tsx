@@ -32,7 +32,9 @@ await i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
 });
 
-const RELEASE_URL = 'https://github.com/nomifun/nomifun-desktop/releases/tag/v0.8.13';
+const RELEASE_URL = 'https://github.com/lh12080079-wq/nomifun-desktop/releases/tag/v0.8.13';
+const DOWNLOAD_URL = 'https://github.com/lh12080079-wq/nomifun-desktop/releases/download/v0.8.13/NomiFun_0.8.13_x64-setup.exe';
+const FORK_DOWNLOAD_PAGE = 'https://github.com/lh12080079-wq/nomifun-desktop/releases/latest';
 
 const blockedContext: UpdaterInstallContext = {
   platform: 'macos',
@@ -60,6 +62,9 @@ type AutoCheckData = {
   packageState?: import('@/common/adapter/tauriShell').TauriUpdatePackageState | null;
   packageVersion?: string | null;
   installContext?: UpdaterInstallContext | null;
+  manualDownload?: boolean;
+  downloadUrl?: string;
+  htmlUrl?: string;
 };
 
 let checkData: Partial<AutoCheckData> = {};
@@ -95,6 +100,8 @@ beforeEach(() => {
           htmlUrl: RELEASE_URL,
           prerelease: false,
           draft: false,
+          downloadUrl: DOWNLOAD_URL,
+          assetName: 'NomiFun_0.8.13_x64-setup.exe',
         } : undefined,
       },
     };
@@ -169,17 +176,34 @@ test('a not-available event replaces an earlier update offer with the neutral pl
   expectNoUpdateActions(page);
 });
 
-test('a failed check still shows the error and retry action', async () => {
+test('a failed check degrades silently without an error popup or retry error surface', async () => {
   updateAvailable = false;
   checkError = new Error('Network request timed out');
-  const logError = spyOn(console, 'error').mockImplementation(() => {});
-  restores.push(() => logError.mockRestore());
+  const logWarn = spyOn(console, 'warn').mockImplementation(() => {});
+  restores.push(() => logWarn.mockRestore());
   const page = await renderModal();
 
-  expect(await page.findByText(update.errorTitle)).toBeTruthy();
-  expect(page.getByText(checkError.message)).toBeTruthy();
-  expect(page.getByRole('button', { name: common.retry })).toBeTruthy();
-  expect(page.queryByText(update.upToDateTitle)).toBeNull();
+  expect(await page.findByText(update.upToDateTitle)).toBeTruthy();
+  expect(page.queryByText(update.errorTitle)).toBeNull();
+  expect(page.queryByText(checkError.message)).toBeNull();
+  expect(page.queryByRole('button', { name: common.retry })).toBeNull();
+  expectNoUpdateActions(page);
+});
+
+test('a fork GitHub release offers its direct download link instead of the signed updater', async () => {
+  updateAvailable = true;
+  checkData = {
+    manualDownload: true,
+    downloadUrl: DOWNLOAD_URL,
+    htmlUrl: RELEASE_URL,
+  };
+  const page = await renderModal();
+
+  const downloadButton = await page.findByRole('button', { name: update.goToDownload });
+  expect(page.getByText('NomiFun_0.8.13_x64-setup.exe')).toBeTruthy();
+  expect(page.queryByRole('button', { name: update.updateNow })).toBeNull();
+  fireEvent.click(downloadButton);
+  await waitFor(() => expect(ipcBridge.shell.openExternal.invoke).toHaveBeenCalledWith(DOWNLOAD_URL));
 });
 
 test('a refused install context names the cause and path and offers manual downloads only', async () => {
@@ -197,7 +221,7 @@ test('a refused install context names the cause and path and offers manual downl
 
   fireEvent.click(page.getByRole('button', { name: settings.officialDownload }));
   await waitFor(() =>
-    expect(ipcBridge.shell.openExternal.invoke).toHaveBeenCalledWith('https://www.nomifun.com/download')
+    expect(ipcBridge.shell.openExternal.invoke).toHaveBeenCalledWith(FORK_DOWNLOAD_PAGE)
   );
 });
 

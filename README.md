@@ -2,7 +2,7 @@
 
 <div align="center">
 
-<a href="https://www.nomifun.com">
+<a href="https://github.com/lh12080079-wq/nomifun-desktop">
   <img src="docs/images/readme/en/home.png" alt="NomiFun Desktop home with two custom companions" width="100%">
 </a>
 
@@ -17,14 +17,14 @@
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/License-Apache_2.0-FF6F91?style=for-the-badge"></a>
   <img alt="Platform" src="https://img.shields.io/badge/Platform-macOS%20%7C%20Windows%20%7C%20Linux-7583B2?style=for-the-badge">
   <img alt="Status" src="https://img.shields.io/badge/Status-pre--1.0-FBBF24?style=for-the-badge">
-  <a href="https://www.nomifun.com"><img alt="Website" src="https://img.shields.io/badge/Website-nomifun.com-FF6F91?style=for-the-badge"></a>
+  <a href="https://github.com/lh12080079-wq/nomifun-desktop"><img alt="Project" src="https://img.shields.io/badge/Project-Yiyi%20Edition-FF6F91?style=for-the-badge"></a>
 </p>
 
 <p>
   <img alt="Built with Tauri 2" src="https://img.shields.io/badge/Tauri-2-24C8DB?style=flat-square&logo=tauri&logoColor=white">
   <img alt="Rust 2024" src="https://img.shields.io/badge/Rust-edition_2024-CE412B?style=flat-square&logo=rust&logoColor=white">
   <img alt="React 19" src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=white">
-  <a href="https://github.com/nomifun/nomifun-desktop/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/nomifun/nomifun-desktop?style=flat-square&color=FF6F91"></a>
+  <a href="https://github.com/lh12080079-wq/nomifun-desktop"><img alt="Stars" src="https://img.shields.io/github/stars/lh12080079-wq/nomifun-desktop?style=flat-square&color=FF6F91"></a>
 </p>
 
 <p>
@@ -32,17 +32,19 @@
 </p>
 
 <p>
-  <a href="https://www.nomifun.com">🌐 Website</a>&nbsp;·&nbsp;
-  <a href="https://www.nomifun.com/docs/">📖 Docs</a>&nbsp;·&nbsp;
+  <a href="https://github.com/lh12080079-wq/nomifun-desktop">🌐 Project</a>&nbsp;·&nbsp;
+  <a href="https://github.com/lh12080079-wq/nomifun-desktop#readme">📖 README</a>&nbsp;·&nbsp;
   <a href="#-getting-started">🚀 Get started</a>&nbsp;·&nbsp;
-  <a href="https://github.com/nomifun/nomifun-desktop/releases">📦 Releases</a>&nbsp;·&nbsp;
-  <a href="https://gitee.com/nomifun/nomifun-desktop">🇨🇳 Gitee source</a>&nbsp;·&nbsp;
-  <a href="https://www.nomifun.com/download">Official download</a>&nbsp;·&nbsp;
-  <a href="./RELEASING.zh-CN.md">发版手册</a>&nbsp;·&nbsp;
+  <a href="https://github.com/lh12080079-wq/nomifun-desktop/releases">📦 Releases</a>&nbsp;·&nbsp;
+  <a href="https://github.com/lh12080079-wq/nomifun-desktop/issues">🐛 Issues</a>&nbsp;·&nbsp;
+  <a href="https://github.com/lh12080079-wq/nomifun-desktop/releases/latest">Latest release</a>&nbsp;·&nbsp;
+  <a href="./RELEASING.zh-CN.md">Release guide</a>&nbsp;·&nbsp;
   <a href="#-contact--community">💬 Community</a>
 </p>
 
 </div>
+
+> **Yiyi Edition notice**: This repository is Yiyi's NomiFun Yiyi Edition fork (`0.8.22-yiyi-no.N`). Releases and issue feedback live at [lh12080079-wq/nomifun-desktop](https://github.com/lh12080079-wq/nomifun-desktop). The upstream project is [nomifun/nomifun-desktop](https://github.com/nomifun/nomifun-desktop) (Apache-2.0).
 
 ---
 
@@ -79,7 +81,7 @@ you choose; see the [network and privacy FAQ](docs/reference/faq.md).
 
 | Project | Role |
 | --- | --- |
-| [Desktop](https://github.com/nomifun/nomifun-desktop) | Local data, models, Agent sessions, tools, execution and WebUI; this repository |
+| [Desktop (Yiyi Edition)](https://github.com/lh12080079-wq/nomifun-desktop) | Local data, models, Agent sessions, tools, execution and WebUI; this repository (upstream: [nomifun/nomifun-desktop](https://github.com/nomifun/nomifun-desktop)) |
 | [Mobile](https://github.com/nomifun/nomifun-mobile) | Separate mobile client connected to Desktop |
 | [NomiRelay](https://github.com/nomifun/nomifun-net-infra) | Optional remote connectivity infrastructure |
 | [Portal](https://github.com/nomifun/nomifun-protal) | Published product site and documentation mirror |
@@ -99,8 +101,8 @@ refresh procedure are recorded in the [screenshot manifest](docs/images/SCREENSH
 
 ## 🚀 Getting started
 
-Install from [GitHub Releases](https://github.com/nomifun/nomifun-desktop/releases).
-You can also download installers from the [official website](https://www.nomifun.com/download).
+Install from [GitHub Releases](https://github.com/lh12080079-wq/nomifun-desktop/releases).
+You can also download installers from the [latest release](https://github.com/lh12080079-wq/nomifun-desktop/releases/latest).
 Follow [Installation](docs/getting-started/installation.md), then
 [Quick start](docs/getting-started/quick-start.md).
 
@@ -108,7 +110,7 @@ For source development, install the Rust toolchain, Bun and your platform's Taur
 as described in [Development](docs/contributing/development.md):
 
 ```bash
-git clone https://github.com/nomifun/nomifun-desktop.git
+git clone https://github.com/lh12080079-wq/nomifun-desktop.git
 cd nomifun-desktop
 bun install
 bun run dev
@@ -226,7 +228,7 @@ NomiFun very much needs your help to grow — code contributions, community buil
 - Read [`CONTRIBUTING.md`](CONTRIBUTING.md) to get set up and learn the check ladder. Simplified Chinese: [`CONTRIBUTING.zh-CN.md`](CONTRIBUTING.zh-CN.md).
 - Be excellent to each other — see [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
 - Found a vulnerability? Follow [`SECURITY.md`](SECURITY.md).
-- Browse [open issues](https://github.com/nomifun/nomifun-desktop/issues) for a place to start.
+- Browse [open issues](https://github.com/lh12080079-wq/nomifun-desktop/issues) for a place to start.
 
 ---
 
@@ -264,9 +266,9 @@ preferred channel.
 
 | Channel | Where |
 |---|---|
-| 🌐 **Website** | [www.nomifun.com](https://www.nomifun.com) |
-| 🐙 **Issues** | [github.com/nomifun/nomifun-desktop/issues](https://github.com/nomifun/nomifun-desktop/issues) |
-| 📮 **Contact** | [www.nomifun.com/contact](https://www.nomifun.com/contact) |
+| 🌐 **Project** | [github.com/lh12080079-wq/nomifun-desktop](https://github.com/lh12080079-wq/nomifun-desktop) |
+| 🐙 **Issues** | [github.com/lh12080079-wq/nomifun-desktop/issues](https://github.com/lh12080079-wq/nomifun-desktop/issues) |
+| 📮 **Upstream** | [github.com/nomifun/nomifun-desktop](https://github.com/nomifun/nomifun-desktop) |
 | 📕 **小红书 / RED** | [NomiFun](https://xhslink.com/m/4x6ti8n6cA1) |
 | 📺 **Bilibili** | [NomiFun](https://b23.tv/0UhgKDh) · [demo video](https://www.bilibili.com/video/BV1kwKZ6UE5X/) |
 | 🎵 **抖音 / Douyin** | [NomiFun](https://v.douyin.com/MDT5QVdYaJk/) |

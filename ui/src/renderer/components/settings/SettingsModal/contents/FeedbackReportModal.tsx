@@ -13,15 +13,15 @@ import React, { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export const NOMIFUN_PUBLIC_LINKS = {
-  repository: 'https://github.com/nomifun/nomifun-tauri',
-  officialWebsite: 'https://www.nomifun.com',
-  contact: 'https://www.nomifun.com/contact',
-  issues: 'https://github.com/nomifun/nomifun-tauri/issues',
-  releases: 'https://github.com/nomifun/nomifun-tauri/releases',
-  download: 'https://www.nomifun.com/download',
+  repository: 'https://github.com/lh12080079-wq/nomifun-desktop',
+  officialWebsite: 'https://github.com/lh12080079-wq/nomifun-desktop',
+  contact: 'https://github.com/lh12080079-wq/nomifun-desktop/issues',
+  issues: 'https://github.com/lh12080079-wq/nomifun-desktop/issues',
+  releases: 'https://github.com/lh12080079-wq/nomifun-desktop/releases',
+  download: 'https://github.com/lh12080079-wq/nomifun-desktop/releases/latest',
 } as const;
 
-const COPYRIGHT = '© 2025-2026 NomiFun · www.nomifun.com';
+const COPYRIGHT = 'NomiFun 忆乂版 · 由忆乂维护 · 基于上游 NomiFun (nomifun.com) · Apache-2.0';
 
 const CONTACT_ITEMS = [
   {

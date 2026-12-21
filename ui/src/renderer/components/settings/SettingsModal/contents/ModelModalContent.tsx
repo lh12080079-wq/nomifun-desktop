@@ -863,7 +863,7 @@ const ModelModalContent: React.FC = () => {
             <p className='text-14px text-t-secondary text-center max-w-400px'>
               {t('settings.needHelpConfigGuide')}
               <a
-                href='https://github.com/nomifun/nomifun-app/wiki/LLM-Configuration'
+                href='https://github.com/lh12080079-wq/nomifun-desktop#readme'
                 target='_blank'
                 rel='noopener noreferrer'
                 className='text-t-primary hover:text-t-secondary underline underline-offset-2 ml-4px'

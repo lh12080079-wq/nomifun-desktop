@@ -23,7 +23,7 @@ const AboutModalContent: React.FC = () => {
   useEffect(() => {
     let alive = true;
     healthGet.invoke().then((health) => {
-      const version = health?.version ? `${health.version} · 忆乂定制` : '';
+      const version = health?.version ? `${health.version} · 忆乂版` : '';
       if (alive && version) setAppVersion(version);
     }).catch((error) => console.error('Failed to read app version:', error));
     return () => { alive = false; };
@@ -36,7 +36,7 @@ const AboutModalContent: React.FC = () => {
     window.dispatchEvent(new CustomEvent('nomifun-open-update-modal', { detail: { source: 'about' } }));
   };
   const linkItems = [
-    { title: t('settings.helpDocumentation'), url: NOMIFUN_PUBLIC_LINKS.officialWebsite },
+    { title: t('settings.helpDocumentation'), url: `${NOMIFUN_PUBLIC_LINKS.repository}#readme` },
     { title: t('settings.updateLog'), url: NOMIFUN_PUBLIC_LINKS.releases },
     { title: t('settings.bugReport'), url: NOMIFUN_PUBLIC_LINKS.issues },
     { title: t('settings.contactMe'), url: NOMIFUN_PUBLIC_LINKS.contact },
@@ -44,11 +44,18 @@ const AboutModalContent: React.FC = () => {
   ];
 
   return <div className='about-page'>
-    <PageHeader className='about-page__heading' title='NomiFun' description={t('settings.appDescription')} />
+    <PageHeader className='about-page__heading' title='NomiFun · 忆乂版' description={t('settings.appDescription')} />
     <div className='about-page__version'>
       <span>v{appVersion || '—'}</span>
       <Button type='text' size='small' aria-label='GitHub' icon={<Github theme='outline' size={20} />}
         onClick={() => void openLink(NOMIFUN_PUBLIC_LINKS.repository)} />
+    </div>
+    <div className='about-page__meta'>
+      <div>{t('settings.aboutProjectName')}</div>
+      <div>{t('settings.aboutMaintainer')}</div>
+      <button type='button' className='about-page__meta-link' onClick={() => void openLink(NOMIFUN_PUBLIC_LINKS.repository)}>
+        {t('settings.aboutRepository')}：{NOMIFUN_PUBLIC_LINKS.repository}
+      </button>
     </div>
     {isDesktop && <div className='about-page__updates'>
       <Button type='primary' onClick={checkUpdate} icon={<Refresh theme='outline' size={14} />}>{t('settings.checkForUpdates')}</Button>
@@ -61,6 +68,7 @@ const AboutModalContent: React.FC = () => {
         <Right theme='outline' size={16} />
       </button>)}
     </div>
+    <p className='about-page__upstream-notice'>{t('settings.aboutUpstreamNotice')}</p>
   </div>;
 };
 

@@ -111,9 +111,9 @@ const QuickActionButtons: React.FC<QuickActionButtonsProps> = ({
       <GuidPopover open={helpOpen} onOpenChange={setHelpOpen} label={t('guid.utilities.help')}
         triggerClassName={styles.utility} trigger={<><Help size={15} />{t('guid.utilities.help')}<Down size={12} /></>}>
         <div className={styles.helpMenu}>
-          <button type='button' onClick={() => external('https://www.nomifun.com/docs')}><BookOne size={16} />{t('guid.utilities.docs')}</button>
+          <button type='button' onClick={() => external('https://github.com/lh12080079-wq/nomifun-desktop#readme')}><BookOne size={16} />{t('guid.utilities.docs')}</button>
           <button type='button' onClick={() => external(chinese ? 'https://www.bilibili.com/video/BV1kwKZ6UE5X/' : 'https://youtu.be/AsEToBDFR9s')}><PlayOne size={16} />{t('guid.utilities.video')}</button>
-          <button type='button' onClick={() => external('https://www.nomifun.com/contact')}><Comment size={16} />{t('guid.utilities.community')}</button>
+          <button type='button' onClick={() => external('https://github.com/lh12080079-wq/nomifun-desktop/issues')}><Comment size={16} />{t('guid.utilities.community')}</button>
           <button type='button' onClick={() => { setHelpOpen(false); onOpenBugReport(); }}><Help size={16} />{t('conversation.welcome.quickActionFeedback')}</button>
         </div>
       </GuidPopover>

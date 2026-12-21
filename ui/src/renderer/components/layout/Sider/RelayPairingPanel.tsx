@@ -30,7 +30,7 @@ const ACTION_ERROR_MESSAGES: Record<string, string> = {
 };
 
 const RelayPairingPanel: React.FC<RelayPairingPanelProps> = ({ onStatusChange }) => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const consoleFieldId = useId();
   const envelopeFieldId = useId();
   const [consoleUrl, setConsoleUrl] = useState('');
@@ -211,7 +211,7 @@ const RelayPairingPanel: React.FC<RelayPairingPanelProps> = ({ onStatusChange })
         <summary className='cursor-pointer text-12px leading-24px text-primary-6'>{t('settings.deviceConnections.relaySetupHelp')}</summary>
         <div className='mt-4px flex flex-col items-start gap-4px'>
           <p className='m-0'>{t('settings.deviceConnections.relayDeploymentHint')}</p>
-          <Button type='text' size='mini' onClick={() => void ipcBridge.shell.openExternal.invoke(i18n.language.startsWith('zh') ? 'https://www.nomifun.com/zh/docs/guides/net-infra/' : 'https://www.nomifun.com/docs/guides/net-infra/')}>
+          <Button type='text' size='mini' onClick={() => void ipcBridge.shell.openExternal.invoke('https://github.com/lh12080079-wq/nomifun-desktop#readme')}>
             {t('settings.deviceConnections.relayDeploymentGuide')}
           </Button>
         </div>
