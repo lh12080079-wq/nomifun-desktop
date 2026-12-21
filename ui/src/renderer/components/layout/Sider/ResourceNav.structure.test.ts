@@ -5,15 +5,16 @@ const router = readFileSync(new URL('../Router.tsx', import.meta.url), 'utf8');
 const titlebar = readFileSync(new URL('../Titlebar/index.tsx', import.meta.url), 'utf8');
 
 describe('desktop resource navigation', () => {
-  test('combines materials and templates in resource space while keeping prompts independent', () => {
+  test('combines materials and templates in resource space and drops the prompt library entry', () => {
     const companion = source.indexOf('<SiderNomiEntry');
     const canvas = source.indexOf("label={t('creativeStudio.navigation.canvases'");
     const resources = source.indexOf('<SiderResourceSpaceEntry');
-    const prompts = source.indexOf("label={t('creativeStudio.navigation.prompts'");
     expect(companion).toBeGreaterThan(-1);
     expect(canvas).toBeGreaterThan(companion);
     expect(resources).toBeGreaterThan(canvas);
-    expect(prompts).toBeGreaterThan(resources);
+    expect(source).not.toContain('creativeStudio.navigation.prompts');
+    expect(source).not.toContain('PROMPTS_PATH');
+    expect(source).not.toContain("case 'prompts'");
     expect(source).not.toContain("label={t('creativeStudio.navigation.templates'");
     expect(source).toContain('resourceSpaceSectionForPath(pathname) !== null');
     expect(source).toContain('navTo(lastResourcePathRef.current)');
@@ -21,13 +22,16 @@ describe('desktop resource navigation', () => {
     expect(source).not.toContain('SiderCreativeStudioEntry');
   });
   test('mounts retained resource pages and does not mount old product or generation pages', () => {
-    for (const route of ['CANVASES_PATH', 'CANVAS_PATTERN', 'MATERIALS_PATH', 'PROMPTS_PATH', 'TEMPLATES_PATH']) {
+    for (const route of ['CANVASES_PATH', 'CANVAS_PATTERN', 'MATERIALS_PATH', 'TEMPLATES_PATH']) {
       expect(router).toContain(`path={${route}}`);
     }
+    expect(router).not.toContain('PROMPTS_PATH');
     expect(router).not.toContain("path='/workshop");
     expect(router).not.toContain('workbenches/product');
     expect(router).toContain('<Route element={withRouteFallback(ResourceSpaceRoute)}>');
-    expect(router).toContain('path={PROMPTS_PATH} element={withRouteFallback(CreativeStudioPromptsRoute)}');
+    expect(router).not.toContain('PROMPTS_PATH');
+    expect(router).not.toContain('CreativeStudioPromptsRoute');
+    expect(router).not.toContain('loadCreativeStudioPromptsRoute');
     expect(existsSync(new URL('../../../pages/creativeStudio/workbenches', import.meta.url))).toBe(false);
   });
   test('keeps canvas save gating ahead of every primary rail and titlebar navigation', () => {

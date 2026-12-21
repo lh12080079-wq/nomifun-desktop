@@ -23,7 +23,8 @@ const AboutModalContent: React.FC = () => {
   useEffect(() => {
     let alive = true;
     healthGet.invoke().then((health) => {
-      if (alive && health?.version) setAppVersion(health.version);
+      const version = health?.version ? `${health.version} · 忆乂定制` : '';
+      if (alive && version) setAppVersion(version);
     }).catch((error) => console.error('Failed to read app version:', error));
     return () => { alive = false; };
   }, []);

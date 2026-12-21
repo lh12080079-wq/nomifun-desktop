@@ -9,26 +9,25 @@
  * PresetCard visual language (rounded-16px bordered surface on bg-2, soft
  * hover, chip badges) but is purely presentational: a leading icon tile, a
  * name + status badge header, a 2-line description clamp, and a status-specific
- * footer (active → count, soon → a quiet "Connect…" affordance, planned → nothing).
+ * footer (active → count, generic sources → caller-provided actions).
  *
  * Theme variables only; `<div role="button">` for the clickable affordance
  * (no bare <button>).
  */
 import React from 'react';
 import { Tag } from '@arco-design/web-react';
-import { Connect } from '@icon-park/react';
 import { useTranslation } from 'react-i18next';
 
 export interface SourceCardProps {
   icon: React.ReactNode;
   name: string;
   description: string;
-  status: 'active' | 'soon' | 'planned';
+  status: 'active' | 'enabled' | 'disabled';
   count?: number; // shown only when active
-  onConnect?: () => void; // only meaningful for 'soon'
+  footer?: React.ReactNode; // actions for generic (user-configured) sources
 }
 
-const SourceCard: React.FC<SourceCardProps> = ({ icon, name, description, status, count, onConnect }) => {
+const SourceCard: React.FC<SourceCardProps> = ({ icon, name, description, status, count, footer }) => {
   const { t } = useTranslation();
   const isActive = status === 'active';
 
@@ -42,13 +41,13 @@ const SourceCard: React.FC<SourceCardProps> = ({ icon, name, description, status
       >
         {t('requirements.source.status.active')}
       </Tag>
-    ) : status === 'soon' ? (
+    ) : status === 'enabled' ? (
       <Tag
         size='small'
         bordered={false}
         className='!flex-shrink-0 !text-10px !leading-14px !px-6px !py-0 !rounded-6px !bg-fill-2 !text-t-secondary'
       >
-        {t('requirements.source.status.soon')}
+        {t('requirements.source.status.enabled')}
       </Tag>
     ) : (
       <Tag
@@ -56,7 +55,7 @@ const SourceCard: React.FC<SourceCardProps> = ({ icon, name, description, status
         bordered={false}
         className='!flex-shrink-0 !text-10px !leading-14px !px-6px !py-0 !rounded-6px !bg-fill-2 !text-t-tertiary'
       >
-        {t('requirements.source.status.planned')}
+        {t('requirements.source.status.disabled')}
       </Tag>
     );
 
@@ -125,37 +124,7 @@ const SourceCard: React.FC<SourceCardProps> = ({ icon, name, description, status
         </div>
       )}
 
-      {status === 'soon' && (
-        <div className='mt-auto pt-12px flex items-center'>
-          <span
-            role='button'
-            tabIndex={0}
-            onClick={() => onConnect?.()}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                onConnect?.();
-              }
-            }}
-            className={[
-              'inline-flex h-28px items-center gap-6px rounded-8px px-10px',
-              'bg-[var(--color-fill-2)] text-12px font-500 leading-none text-[var(--color-text-3)]',
-              'cursor-pointer transition-colors duration-180',
-              'hover:bg-[var(--color-primary-light-1)] hover:text-primary-6',
-              // `outline-none` removes the native focus ring, so the `ring-*` classes are the only
-              // focus affordance here. `ring-2` set just `--un-ring-color` (numeric suffixes resolve
-              // against the theme's numeric colour keys), leaving the ring width at 0 and the focus
-              // state completely invisible. `ring-2px` is the width spelling.
-              'focus-visible:outline-none focus-visible:ring-2px focus-visible:ring-[rgba(var(--primary-6),0.22)]',
-            ].join(' ')}
-          >
-            <span className='inline-flex size-14px flex-shrink-0 items-center justify-center line-height-0'>
-              <Connect theme='outline' size={14} strokeWidth={3} />
-            </span>
-            <span className='leading-16px'>{t('requirements.source.connect')}</span>
-          </span>
-        </div>
-      )}
+      {footer && <div className='mt-auto pt-12px'>{footer}</div>}
     </div>
   );
 };

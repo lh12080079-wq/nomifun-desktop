@@ -1,6 +1,6 @@
 /** One management destination; skills and MCP retain their independent owners. */
 import type { IMcpServer } from '@/common/config/storage';
-import { CONNECTORS } from '@/common/connectors';
+import { useConfig } from '@/renderer/hooks/config/useConfig';
 import HubPageShell from '@/renderer/components/layout/HubPageShell';
 import { useMcpServers } from '@/renderer/hooks/mcp';
 import McpMarketSettings from '@/renderer/pages/mcp/McpMarketSettings';
@@ -39,6 +39,7 @@ export default function EnhancedToolsPage() {
   currentParams.current = searchParams;
   const [mcpSearch, setMcpSearch] = useState('');
   const library = useSkillsLibrary();
+  const [genericConnectors] = useConfig('connectors.generic');
   const { mcpServers, isMcpServersLoading, mcpServersLoadFailed, retryMcpServers, saveMcpServers } = useMcpServers();
   const panels = useRef<Partial<Record<EnhancedToolsCategory, HTMLDivElement | null>>>({});
   const scrollPositions = useRef<Record<EnhancedToolsCategory, number>>({ mcp: 0, skills: 0, connectors: 0 });
@@ -201,7 +202,7 @@ export default function EnhancedToolsPage() {
           >
             {item === 'mcp' ? 'MCP' : item === 'skills' ? t('settings.enhancedTools.skills') : t('settings.enhancedTools.connectors')}
             <span className='enhanced-tools-count'>
-              {item === 'mcp' ? isMcpServersLoading || mcpServersLoadFailed ? '—' : mcpServers.length : item === 'skills' ? library.loading || library.error ? '—' : library.librarySkills.length : CONNECTORS.length}
+              {item === 'mcp' ? isMcpServersLoading || mcpServersLoadFailed ? '—' : mcpServers.length : item === 'skills' ? library.loading || library.error ? '—' : library.librarySkills.length : genericConnectors?.length ?? 0}
             </span>
           </button>
         ))}

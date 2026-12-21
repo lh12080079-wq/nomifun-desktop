@@ -15,8 +15,6 @@ export const loadResourceSpaceRoute = () =>
   import('@renderer/pages/creativeStudio/app/ResourceSpaceRoute');
 export const loadCreativeStudioCanvasesRoute = () =>
   import('@renderer/pages/creativeStudio/canvases/CreativeStudioCanvasesRoute');
-export const loadCreativeStudioPromptsRoute = () =>
-  import('@renderer/pages/creativeStudio/prompts/page/CreativeStudioPromptsRoute');
 export const loadCreativeStudioAssetsRoute = () =>
   import('@renderer/pages/creativeStudio/assets/page/CreativeAssetLibraryPage');
 export const loadCreativeStudioCanvasRoute = () =>
@@ -29,7 +27,6 @@ export const loadKnowledgeDetailRoute = () =>
 const resourceRouteLoaders: Record<ResourceSection, () => Promise<unknown>> = {
   canvases: loadCreativeStudioCanvasesRoute,
   canvas: loadCreativeStudioCanvasRoute,
-  prompts: loadCreativeStudioPromptsRoute,
   assets: loadCreativeStudioAssetsRoute,
   templates: loadCreativeStudioTemplateRoute,
 };

@@ -1,9 +1,10 @@
-import { afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test';
+import { afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { act, cleanup, fireEvent, render, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { createInstance } from 'i18next';
 import { I18nextProvider } from 'react-i18next';
 import { feishuConnector } from '@/common/adapter/feishuConnectorBridge';
+import { configService } from '@/common/config/configService';
 import type { FeishuStatus } from '@/common/types/feishuConnector';
 import settings from '@/renderer/services/i18n/locales/en-US/settings.json';
 import common from '@/renderer/services/i18n/locales/en-US/common.json';
@@ -24,7 +25,13 @@ const ready = (): FeishuStatus => ({
 });
 
 beforeAll(async () => { await locale.init({ lng: 'en-US', resources: { 'en-US': { translation: { settings, common, feishu, knowledge } } } }); });
-afterEach(() => { cleanup(); restores.splice(0).reverse().forEach(restore => restore()); });
+beforeEach(() => {
+  configService.reset();
+  track(spyOn(configService, 'initialize').mockResolvedValue(undefined));
+  track(spyOn(configService, 'isInitialized').mockReturnValue(true));
+  track(spyOn(configService, 'set').mockImplementation(async (key, value) => { configService.setLocal(key, value); }));
+});
+afterEach(() => { cleanup(); restores.splice(0).reverse().forEach(restore => restore()); configService.reset(); });
 
 const mount = async () => {
   const router = createMemoryRouter([{ path: '/enhanced-tools', element: <ConnectorsPanel /> }, { path: '/knowledge/feishu', element: <div>Feishu space</div> }], { initialEntries: ['/enhanced-tools'] });
@@ -34,46 +41,61 @@ const mount = async () => {
   return { ...view, router };
 };
 
-describe('Connectors panel', () => {
-  test('shows connector status, account and provided capabilities when connected', async () => {
+describe('Connectors panel (generic configuration)', () => {
+  test('migrates the legacy Feishu preset into one generic entry with its capabilities', async () => {
     track(spyOn(feishuConnector, 'status').mockResolvedValue(ready()));
     const view = await mount();
-    const card = await view.findByTestId('connector-card-feishu');
-    expect(card.textContent).toContain(settings.connectors.feishu.name);
+    const card = await view.findByTestId('connector-card-migrated-feishu');
+    expect(card.textContent).toContain('Work connection');
+    expect(card.textContent).toContain(settings.connectors.migrated);
     expect(card.textContent).toContain(settings.connectors.status.ready);
     expect(card.textContent).toContain(actor.name);
     expect(card.textContent).toContain('lark-cli');
+    expect(configService.get('connectors.generic')).toEqual([
+      expect.objectContaining({ id: 'migrated-feishu', kind: 'cli', migratedFrom: 'feishu', providedSkills: ['lark-cli'] }),
+    ]);
     const knowledgeEntry = card.querySelector<HTMLButtonElement>('button.connector-capability');
     expect(knowledgeEntry?.disabled).toBe(false);
     fireEvent.click(knowledgeEntry!);
     expect(view.router.state.location.pathname).toBe('/knowledge/feishu');
   });
 
-  test('keeps capabilities gated until the connection is configured', async () => {
-    track(spyOn(feishuConnector, 'status').mockResolvedValue({ ...ready(), phase: 'needs_login', actor: null }));
+  test('shows an empty generic list instead of a preset when nothing was configured', async () => {
+    track(spyOn(feishuConnector, 'status').mockResolvedValue({
+      ...ready(), phase: 'not_configured', actor: null,
+      connection: { ...ready().connection, name: '', profile: null, executable: null },
+    }));
     const view = await mount();
-    const card = await view.findByTestId('connector-card-feishu');
-    expect(card.textContent).toContain(settings.connectors.status.needs_login);
-    expect(card.textContent).toContain(settings.connectors.configureFirst);
-    expect(card.querySelector<HTMLButtonElement>('button.connector-capability')?.disabled).toBe(true);
+    await view.findByText(settings.connectors.empty);
+    expect(view.queryByTestId('connector-card-migrated-feishu')).toBeNull();
+    await waitFor(() => expect(configService.get('connectors.generic')).toEqual([]));
   });
 
-  test('offers repair for an unusable component instead of a dead end', async () => {
-    track(spyOn(feishuConnector, 'status').mockResolvedValue({ ...ready(), runtime: { ...ready().runtime, phase: 'broken', message: 'component cannot launch' } }));
-    const repair = track(spyOn(feishuConnector, 'repair').mockResolvedValue(ready().runtime));
+  test('adds a generic connector through the form and persists it', async () => {
+    configService.setLocal('connectors.generic', []);
+    track(spyOn(feishuConnector, 'status').mockRejectedValue(new Error('offline')));
     const view = await mount();
-    const card = await view.findByTestId('connector-card-feishu');
-    expect(card.textContent).toContain(feishu.runtime.phase.broken);
-    fireEvent.click(within(card).getByRole('button', { name: feishu.actions.repair }));
-    await waitFor(() => expect(repair).toHaveBeenCalledTimes(1));
+    fireEvent.click(await view.findByRole('button', { name: settings.connectors.add }));
+    const form = await view.findByTestId('connector-form');
+    fireEvent.change(within(form).getByPlaceholderText(settings.connectors.namePlaceholder), { target: { value: 'My MCP' } });
+    fireEvent.change(within(form).getByPlaceholderText(settings.connectors.endpointPlaceholder['mcp-http']), { target: { value: 'https://example.com/mcp' } });
+    fireEvent.click(within(form).getByRole('button', { name: settings.connectors.save }));
+    await waitFor(() => expect(configService.get('connectors.generic')).toEqual([
+      expect.objectContaining({ name: 'My MCP', kind: 'mcp-http', endpoint: 'https://example.com/mcp', enabled: true }),
+    ]));
+    expect(await view.findByText('My MCP')).toBeTruthy();
   });
 
-  test('opens the shared connection settings dialog from the card', async () => {
+  test('opens the legacy connection settings dialog from the migrated entry', async () => {
+    configService.setLocal('connectors.generic', [{
+      id: 'migrated-feishu', name: 'Work connection', kind: 'cli', endpoint: 'lark-cli',
+      auth: 'none', providedSkills: ['lark-cli'], enabled: true, migratedFrom: 'feishu',
+    }]);
     track(spyOn(feishuConnector, 'status').mockResolvedValue(ready()));
     track(spyOn(feishuConnector, 'profiles').mockResolvedValue([{ name: 'work', app_id: actor.app_id, brand: 'feishu', user_name: actor.name, token_status: 'valid' }]));
     const view = await mount();
-    await view.findByTestId('connector-card-feishu');
-    fireEvent.click(view.getByRole('button', { name: feishu.connection.settings }));
+    await view.findByTestId('connector-card-migrated-feishu');
+    fireEvent.click(view.getByRole('button', { name: settings.connectors.legacySettings }));
     await waitFor(() => expect(view.getByRole('dialog')).toBeTruthy());
   });
 });

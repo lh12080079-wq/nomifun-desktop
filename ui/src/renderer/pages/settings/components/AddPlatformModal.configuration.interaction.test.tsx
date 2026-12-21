@@ -118,6 +118,8 @@ describe('add-provider interface configuration', () => {
     const discover = spyOn(ipcBridge.mode.discoverModelProtocols, 'invoke').mockResolvedValue({ candidates: [], elapsed_ms: 1 });
     const listProtocols = spyOn(ipcBridge.modelProtocol.list, 'invoke').mockResolvedValue(manifest);
     const listModels = spyOn(ipcBridge.mode.fetchModelList, 'invoke').mockResolvedValue({ models: [] });
+    // First-add bulk import runs after creation; an empty catalog adds nothing.
+    const bulkCatalog = spyOn(ipcBridge.mode.fetchProviderModels, 'invoke').mockResolvedValue({ models: [] });
     const save = spyOn(ipcBridge.mode.createProvider, 'invoke').mockResolvedValue({
       id: aliasProviderId, platform: 'custom', name: '自定义网关', base_url: ANTHROPIC_BASE_URL,
       auth_scheme: 'header_key:x-api-key', has_credentials: true, models: [],
@@ -140,7 +142,7 @@ describe('add-provider interface configuration', () => {
       };
     });
     restorers.push(() => discover.mockRestore(), () => listProtocols.mockRestore(),
-      () => listModels.mockRestore(), () => save.mockRestore(), () => probe.mockRestore());
+      () => listModels.mockRestore(), () => bulkCatalog.mockRestore(), () => save.mockRestore(), () => probe.mockRestore());
     const deepLinkData = { platform: 'custom', name: '自定义网关', base_url: BASE_URL };
     function Harness() {
       const [control, modal] = AddPlatformModal.useModal({ deepLinkData, initialTask: 'chat', onSubmit: () => {} });
@@ -231,6 +233,8 @@ describe('add-provider interface configuration', () => {
     const listProtocols = spyOn(ipcBridge.modelProtocol.list, 'invoke').mockImplementation(async request =>
       request.task === 'image_generation' ? imageManifest : manifest);
     const listModels = spyOn(ipcBridge.mode.fetchModelList, 'invoke').mockResolvedValue({ models: [] });
+    // First-add bulk import runs after creation; an empty catalog adds nothing.
+    const bulkCatalog = spyOn(ipcBridge.mode.fetchProviderModels, 'invoke').mockResolvedValue({ models: [] });
     const save = spyOn(ipcBridge.mode.createProvider, 'invoke').mockResolvedValue({
       id: aliasProviderId, platform: 'custom', name: '多用途网关', base_url: BASE_URL,
       auth_scheme: 'bearer', has_credentials: true, models: [],
@@ -246,7 +250,7 @@ describe('add-provider interface configuration', () => {
       };
     });
     restorers.push(() => discover.mockRestore(), () => listProtocols.mockRestore(),
-      () => listModels.mockRestore(), () => save.mockRestore(), () => probe.mockRestore());
+      () => listModels.mockRestore(), () => bulkCatalog.mockRestore(), () => save.mockRestore(), () => probe.mockRestore());
     const deepLinkData = { platform: 'custom', name: '多用途网关', base_url: BASE_URL };
     function Harness() {
       const [control, modal] = AddPlatformModal.useModal({ deepLinkData, initialTask: 'chat', onSubmit: () => {} });

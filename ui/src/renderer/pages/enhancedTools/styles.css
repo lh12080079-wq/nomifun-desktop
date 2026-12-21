@@ -77,8 +77,6 @@
 .connector-card, .connector-card * { box-sizing: border-box; }
 .connector-card { display: flex; flex-direction: column; gap: 16px; max-width: 720px; padding: 18px 20px; border: 1px solid var(--color-border-3); border-radius: 12px; background: var(--color-bg-1); color: var(--text-primary); }
 .connector-card__header { display: flex; align-items: flex-start; gap: 12px; }
-/* The multicolor Lark artwork contains a dark blue shape; keep its canvas light in both modes. */
-.connector-card__logo { width: 34px; height: 34px; flex: none; padding: 4px; border-radius: 8px; background: #fff; object-fit: contain; }
 .connector-card__title { flex: 1; min-width: 0; }
 .connector-card__title h3 { margin: 0 0 4px; font-size: 14px; font-weight: 600; line-height: 21px; color: var(--text-primary); }
 .connector-card__title p { margin: 0; }

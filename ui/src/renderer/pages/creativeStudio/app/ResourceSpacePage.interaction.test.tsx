@@ -8,7 +8,7 @@ import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-rou
 
 import { ResourceSpaceHeaderActions, ResourceSpaceTaskActions, useResourceSpaceChrome } from './ResourceSpaceChrome';
 import ResourceSpacePage from './ResourceSpacePage';
-import { MATERIALS_PATH, PROMPTS_PATH, TEMPLATES_PATH, resourceSpaceSectionForPath } from './resourceRoutes';
+import { MATERIALS_PATH, TEMPLATES_PATH, resourceSpaceSectionForPath } from './resourceRoutes';
 
 const i18n = createInstance();
 await i18n.use(initReactI18next).init({
@@ -47,13 +47,13 @@ function fixture(initialPath = MATERIALS_PATH, failTemplates = false) {
   }
   function Navigation() {
     const navigate = useNavigate();
-    return <button onClick={() => void navigate(PROMPTS_PATH)}>打开独立提示词库</button>;
+    return <button onClick={() => void navigate('/outside')}>打开独立页面</button>;
   }
   const page = render(<I18nextProvider i18n={i18n}><MemoryRouter initialEntries={[initialPath]}>
     <Navigation />
     <Routes>
       <Route element={<Space />}><Route path={MATERIALS_PATH} element={<></>} /><Route path={TEMPLATES_PATH} element={<></>} /></Route>
-      <Route path={PROMPTS_PATH} element={<h1>提示词库</h1>} />
+      <Route path='/outside' element={<h1>独立页面</h1>} />
     </Routes>
   </MemoryRouter></I18nextProvider>);
   return { ...page, mounts };
@@ -123,14 +123,14 @@ describe('ResourceSpacePage interaction', () => {
     expect(page.getByRole('button', { name: '重试' })).toBeTruthy();
   });
 
-  test('supports keyboard tabs and leaves prompts outside the resource space parent', () => {
+  test('supports keyboard tabs and leaves destinations outside the resource space parent', () => {
     const page = fixture();
     fireEvent.keyDown(page.getByRole('tab', { name: '素材' }), { key: 'End' });
     expect(page.getByRole('tab', { name: '模板' }).getAttribute('aria-selected')).toBe('true');
     fireEvent.keyDown(page.getByRole('tab', { name: '模板' }), { key: 'ArrowRight' });
     expect(page.getByRole('tab', { name: '素材' }).getAttribute('aria-selected')).toBe('true');
-    fireEvent.click(page.getByRole('button', { name: '打开独立提示词库' }));
-    expect(page.getByRole('heading', { name: '提示词库' })).toBeTruthy();
+    fireEvent.click(page.getByRole('button', { name: '打开独立页面' }));
+    expect(page.getByRole('heading', { name: '独立页面' })).toBeTruthy();
     expect(page.queryByRole('tablist')).toBeNull();
     expect(page.container.querySelector('[data-resource-space]')).toBeNull();
     expect(page.container.querySelector('[data-resource-header-actions]')).toBeNull();

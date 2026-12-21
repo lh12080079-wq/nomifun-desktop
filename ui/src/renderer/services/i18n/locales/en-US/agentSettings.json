@@ -477,13 +477,10 @@
     "browser": {
       "managed": "NomiFun browser",
       "attached": "Existing Chrome",
-      "scope": "Existing Chrome uses the browser on the computer running NomiFun. It attaches without launching or closing Chrome or copying your profile. It supports observing and interacting with existing tabs; new tabs, uploads and downloads are unavailable.",
-      "setup": "On macOS or Windows, open Chrome 144 or later, enable remote debugging at chrome://inspect/#remote-debugging, approve Chrome's prompt, then connect here.",
-      "connect": "Connect Chrome",
-      "connectionNeeded": "Check the selected Chrome connection",
-      "disconnect": "Disconnect",
+      "scope": "The attached Chrome is the browser on the computer running NomiFun, configured once in Settings -> Capability & permissions -> Browser Use. Existing tabs can be observed and operated; new tabs, uploads and downloads are not supported yet.",
+      "setup": "Not connected. Go to Settings -> Capability & permissions -> Browser Use, set the portable Chrome directory and debug port, test and connect, then come back to select it.",
       "refresh": "Refresh",
-      "failed": "Could not complete the connection request. Check Chrome's remote debugging settings, or refresh before trying again. If a session is using Chrome, finish its task before disconnecting.",
+      "failed": "Could not read the Chrome connection state. Refresh and retry; connection settings live in Settings -> Capability & permissions.",
       "selectedUnavailable": "This launch still selects existing Chrome. Connect it again or explicitly choose the NomiFun browser before starting.",
       "states": {
         "disconnected": "Chrome is not connected",
@@ -491,7 +488,8 @@
         "connection_lost": "Chrome connection was lost",
         "disconnecting": "Chrome is disconnecting",
         "cleanup_failed": "Chrome disconnection could not be confirmed"
-      }
+      },
+      "connectionNeeded": "Connect Chrome in Settings -> Capability & permissions first"
     },
     "configure": "Configure",
     "bindingPolicyTitle": "Manage capability grants and resource bindings separately",

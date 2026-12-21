@@ -397,6 +397,42 @@
       "title": "Browser Use",
       "summary": "Basic navigation and interaction need no desktop-control grant; website media is approved per site.",
       "baseReady": "Browser Use navigation, page observation, clicking, and typing do not depend on Accessibility or Screen Recording.",
+      "chrome": {
+        "title": "Chrome remote-debugging connection",
+        "description": "Sessions can pick this Chrome as their browser resource. Set the portable install directory and debug port; on connect, if nothing listens on the port, that Chrome is launched with an independent profile directory (Chrome refuses remote debugging on the default profile).",
+        "installDir": "Portable Chrome install directory",
+        "installDirPlaceholder": "e.g. D:\\tools\\chrome-portable (or the chrome.exe path)",
+        "browse": "Browse…",
+        "debugPort": "Remote-debugging port",
+        "userDataDir": "Independent profile directory (user-data-dir)",
+        "userDataDirPlaceholder": "Blank = app-managed independent directory",
+        "userDataDirHint": "Must be an independent directory, not Chrome's default profile, or remote debugging is refused.",
+        "save": "Save settings",
+        "saved": "Chrome connection settings saved",
+        "test": "Test connection",
+        "connect": "Connect Chrome",
+        "disconnect": "Disconnect",
+        "failed": "Connection failed. Check the directory and port, then retry.",
+        "executable": "Executable",
+        "profileDir": "Independent profile directory",
+        "defaultProfile": "default profile, will be refused",
+        "version": "Browser version",
+        "connectionStates": {
+          "disconnected": "Chrome not connected",
+          "connected": "Chrome connected",
+          "connection_lost": "Chrome connection lost",
+          "disconnecting": "Disconnecting Chrome",
+          "cleanup_failed": "Could not confirm Chrome disconnected"
+        },
+        "probeStates": {
+          "ready": "Debug port reachable; ready to connect",
+          "not_running": "Debug port not listening (connect will launch per configuration)",
+          "executable_missing": "No Chrome executable found in the install directory",
+          "default_profile": "Profile is the default directory; Chrome will refuse remote debugging",
+          "unsupported_version": "Chrome is older than 144 and does not meet the connection requirement",
+          "invalid_config": "Invalid configuration"
+        }
+      },
       "websiteTitle": "Website permissions on demand",
       "websiteDescription": "A website must request access in the visible Browser panel and you decide whether to allow it for that request. macOS may then show a second system prompt.",
       "siteKinds": {
@@ -583,6 +619,9 @@
   "editModelDescription": "Edit model description",
     "modelBulkAdd": {
     "action": "Add all models",
+    "onCreate": "Add all models after creating",
+    "onCreateHint": "Import every model in the provider catalog, classified by modality (chat, embedding, speech, image, …); existing models are skipped.",
+    "importing": "Adding all models ({{done}}/{{total}})…",
     "done": "Added {{count}} models (skipped {{skipped}}, failed {{failed}})",
     "noneAdded": "No new models to add (skipped {{skipped}}, failed {{failed}})",
     "failed": "Bulk add models failed"
@@ -2132,6 +2171,7 @@
     "preferences": "Preferences",
     "preferencesDesc": "Language, startup and power",
     "generalGroup": "General",
+    "sidebarGroup": "Sidebar",
     "conversation": "Conversation",
     "conversationDesc": "Message input and thinking display",
     "files": "Files & folders",
@@ -2393,18 +2433,56 @@
     "skillsHint": "Installed independently and selected per Session.",
     "backToList": "Back to list",
     "connectors": "Connectors",
-    "connectorsHint": "Manage third-party account connections for knowledge spaces and session capabilities."
+    "connectorsHint": "Generic connector configuration: your kind, endpoint and credential reference, for knowledge spaces and session capabilities."
   },
   "connectors": {
     "capabilities": "Provided capabilities",
-    "configureFirst": "Finish the connection setup to enable the capabilities below.",
     "connectionName": "Connection",
     "knowledgeHint": "Browse cloud documents under Knowledge",
     "skillHint": "Opt in per session from the capability picker",
-    "feishu": {
-      "name": "Feishu Connector",
-      "description": "Connect a Feishu account and share one credential with the Feishu knowledge space and the Feishu CLI skill.",
-      "skillName": "Feishu CLI"
+    "genericHint": "Connectors are generic configuration: choose the kind, endpoint and credential reference yourself — no vendor preset. Only the credential environment-variable name is stored, never a plaintext secret.",
+    "add": "Add connector",
+    "edit": "Edit",
+    "delete": "Delete",
+    "save": "Save",
+    "cancel": "Cancel",
+    "empty": "No connectors configured",
+    "emptyHint": "Add a generic connector (MCP HTTP / HTTP API / local CLI) for Knowledge and session capabilities.",
+    "name": "Name",
+    "namePlaceholder": "e.g. My MCP service",
+    "kind": "Kind",
+    "kinds": {
+      "mcp-http": "MCP (HTTP)",
+      "http-api": "HTTP API",
+      "cli": "Local CLI"
+    },
+    "endpoint": "Endpoint / command",
+    "endpointPlaceholder": {
+      "mcp-http": "https://example.com/mcp",
+      "http-api": "https://api.example.com/v1",
+      "cli": "Executable path or command name"
+    },
+    "auth": "Credential",
+    "authKinds": {
+      "none": "None",
+      "bearer-env": "Bearer token (env var)",
+      "api-key-env": "API key header (env var)"
+    },
+    "authEnv": "Credential environment variable",
+    "authEnvHint": "Only the variable name is stored; the secret is read from the local environment.",
+    "authHeader": "Header name",
+    "providedSkills": "Provided skills (comma separated)",
+    "providedSkillsHint": "These skills are hidden from the skills library and managed under this connector instead.",
+    "enabled": "Enabled",
+    "migrated": "Migrated",
+    "migratedName": "Feishu Connector",
+    "migratedHint": "Migrated from the retired Feishu preset. The backend and Feishu knowledge data are untouched; the legacy connection is still managed here.",
+    "legacySettings": "Legacy connection settings",
+    "validation": {
+      "name": "Enter a connector name.",
+      "empty": "Enter an endpoint / command.",
+      "url": "The endpoint must be an http:// or https:// URL.",
+      "authEnv": "Enter a valid environment variable name (letters, digits, underscores)."
     },
     "status": {
       "ready": "Connected",
@@ -2416,5 +2494,70 @@
       "preparing": "Preparing",
       "runtime": "Runtime required"
     }
-  }
+  },
+    "dataBackup": {
+      "apiKeysForcedEncryption": "API keys are included: the backup will be passphrase-encrypted (AES-256-GCM). Keep the passphrase safe; it cannot be recovered.",
+      "autoSnapshot": "Auto-snapshot: {{name}}",
+      "browse": "Browse",
+      "categories": "Backup contents",
+      "category": {
+        "api-keys": "Provider API keys",
+        "providers": "Provider configuration",
+        "settings": "Client settings",
+        "work": "Work content"
+      },
+      "categoryDesc": {
+        "api-keys": "Encryption key and credentials; excluded by default",
+        "providers": "Providers and models (without keys)",
+        "settings": "Skills, presets, extensions, browser state and preferences",
+        "work": "Conversation workspaces, attachments, knowledge, projects"
+      },
+      "create": "Back up now",
+      "created": "Backup created: {{name}}",
+      "delete": "Delete",
+      "deleteDesc": "Delete backup {{name}}? This cannot be undone.",
+      "deleteTitle": "Delete backup",
+      "destination": "Destination",
+      "empty": "No backups at this location yet",
+      "encryptedTag": "encrypted",
+      "encryption": "Passphrase encryption",
+      "encryptionForced": "forced when API keys are included",
+      "encryptionHint": "AES-256-GCM with PBKDF2 passphrase derivation. Unencrypted backups never contain API keys (credential columns are scrubbed).",
+      "existing": "Existing backups",
+      "groupDesc": "Back up work content, client settings and provider configuration to a local folder or WebDAV, and restore by merging or overwriting",
+      "groupTitle": "Data backup",
+      "local": "Local folder",
+      "localDirPlaceholder": "Leave empty for the default backup folder",
+      "manifestEncryptedHint": "This backup is encrypted (or its manifest is unreadable); enter the backup passphrase to restore.",
+      "manifestSummary": "Contents: {{categories}} · size {{size}} · from version {{version}}",
+      "mergeDone": "Merge restore complete",
+      "modeMerge": "Merge restore",
+      "modeMergeDesc": "Merge settings/provider rows and files from the backup into current data without deleting anything. Session records are not row-merged; use overwrite restore for a full rollback.",
+      "modeOverwrite": "Overwrite restore",
+      "modeOverwriteDesc": "Automatically snapshots current data first, then overwrites the selected contents at next launch. Restart required.",
+      "noCategory": "Select at least one backup category",
+      "passphrase": "Backup passphrase (at least 8 characters)",
+      "passphraseConfirm": "Repeat passphrase",
+      "passphraseMismatch": "Passphrases do not match",
+      "passphraseTooShort": "Backup passphrase must be at least 8 characters",
+      "pendingRestore": "An overwrite restore is waiting for restart (source: {{name}}); do not restore again before restarting.",
+      "refresh": "Refresh list",
+      "restore": "Restore",
+      "restoreConfirm": "Restore",
+      "restorePassphrase": "Backup passphrase (leave empty if unencrypted; providing it lets the auto-snapshot include API keys)",
+      "restoreStagedDesc": "Restart NomiFun to apply the restore at launch. Your previous data was auto-snapshotted and can be restored back at any time.",
+      "restoreStagedTitle": "Overwrite restore staged",
+      "restoreTitle": "Restore backup {{name}}",
+      "scrubbedWarning": "This backup contains no API keys: after an overwrite restore, provider credentials will be empty and must be re-entered; a merge restore keeps existing credentials.",
+      "webdavPassword": "WebDAV password",
+      "webdavPasswordSessionHint": "The OS credential store is not available on this platform yet; the password is used for this session only and never saved.",
+      "webdavPasswordStoreHint": "The password is stored in the OS credential store (Windows Credential Manager), never in a config file.",
+      "webdavPasswordStored": "Saved in the OS credential store (leave empty to use it)",
+      "webdavSave": "Save WebDAV settings",
+      "webdavSaved": "WebDAV settings saved",
+      "webdavTest": "Test connection",
+      "webdavTestOk": "WebDAV connection succeeded",
+      "webdavUrlPlaceholder": "https://dav.example.com/nomifun/",
+      "webdavUsername": "WebDAV username"
+    }
 }

@@ -477,13 +477,10 @@
     "browser": {
       "managed": "NomiFun 浏览器",
       "attached": "已打开的 Chrome",
-      "scope": "已打开的 Chrome 指运行 NomiFun 的电脑上的浏览器。连接不会启动或关闭 Chrome，也不会复制个人资料；可以观察和操作已有标签页，暂不支持新建标签页、上传和下载。",
-      "setup": "在 macOS 或 Windows 上打开 Chrome 144 或更新版本，在 chrome://inspect/#remote-debugging 启用远程调试并批准 Chrome 提示，再点击连接。",
-      "connect": "连接 Chrome",
-      "connectionNeeded": "请确认所选 Chrome 的连接",
-      "disconnect": "断开连接",
+      "scope": "已打开的 Chrome 指运行 NomiFun 的电脑上的浏览器，连接在「设置 → 能力与权限 → Browser Use」中统一配置。可以观察和操作已有标签页，暂不支持新建标签页、上传和下载。",
+      "setup": "尚未连接。请到「设置 → 能力与权限 → Browser Use」填写 Chrome 便携版目录与调试端口，测试并连接后再回来选择。",
       "refresh": "刷新状态",
-      "failed": "未能完成连接操作。请检查 Chrome 远程调试设置，或先刷新状态再重试；若已有会话正在使用 Chrome，请先完成任务再断开。",
+      "failed": "未能读取 Chrome 连接状态，请刷新状态重试；连接配置在「设置 → 能力与权限」中。",
       "selectedUnavailable": "本次会话仍选择已打开的 Chrome，请重新连接或明确改选 NomiFun 浏览器后再开始。",
       "states": {
         "disconnected": "尚未连接 Chrome",
@@ -491,7 +488,8 @@
         "connection_lost": "Chrome 连接已丢失",
         "disconnecting": "正在断开 Chrome",
         "cleanup_failed": "无法确认 Chrome 已断开"
-      }
+      },
+      "connectionNeeded": "请先在「设置 → 能力与权限」连接 Chrome"
     },
     "configure": "去配置",
     "bindingPolicyTitle": "能力授权与资源绑定分开管理",

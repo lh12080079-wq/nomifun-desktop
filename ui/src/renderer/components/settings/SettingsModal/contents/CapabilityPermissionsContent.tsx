@@ -33,6 +33,7 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { computerTools } from '@/common/chat/computerSurface';
 import ComputerDriverStatus from './ComputerDriverStatus';
+import AttachedChromeSetting from './AttachedChromeSetting';
 
 const isCapabilityTab = (value: string | null): value is PermissionCapabilityTab =>
   value === 'overview' ||
@@ -271,6 +272,7 @@ const CapabilityPermissionsContent: React.FC = () => {
   const browser = (
     <div className='space-y-12px'>
       <Alert type='success' showIcon content={t('settings.capabilityPermissions.browser.baseReady')} />
+      <AttachedChromeSetting />
       <VisualPanel title={t('settings.capabilityPermissions.browser.hostMediaTitle')}
         description={t('settings.capabilityPermissions.browser.hostMediaDescription')}>
         {(['camera', 'microphone'] as const).map(kind => <PermissionRow key={kind} kind={kind}

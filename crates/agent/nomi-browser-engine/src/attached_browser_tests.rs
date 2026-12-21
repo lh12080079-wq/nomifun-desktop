@@ -342,3 +342,79 @@ async fn cancelled_disconnect_preserves_one_joinable_physical_retirement() {
     peer.await.unwrap();
     assert_eq!(*commands.lock().unwrap(), ["Browser.getVersion"]);
 }
+
+#[test]
+fn configured_executable_resolves_inside_portable_install_dir() {
+    let dir = tempfile::tempdir().unwrap();
+    assert_eq!(resolve_chrome_executable(dir.path()), None);
+    std::fs::write(dir.path().join("chrome.exe"), b"fixture").unwrap();
+    assert_eq!(
+        resolve_chrome_executable(dir.path()),
+        Some(dir.path().join("chrome.exe"))
+    );
+    // The configured path may also be the executable itself.
+    let exe = dir.path().join("chrome.exe");
+    assert_eq!(resolve_chrome_executable(&exe), Some(exe));
+}
+
+#[test]
+fn effective_profile_is_independent_and_default_profile_is_rejected() {
+    let base = tempfile::tempdir().unwrap();
+    let config = AttachedChromeLaunchConfig {
+        profile_base_dir: Some(base.path().to_path_buf()),
+        ..Default::default()
+    };
+    assert_eq!(
+        effective_user_data_dir(&config),
+        base.path().join("attached-chrome-profile")
+    );
+    assert!(!is_default_user_data_dir(&effective_user_data_dir(&config)));
+    if let Some(default) = default_user_data_dir() {
+        assert!(is_default_user_data_dir(&default));
+        assert!(is_default_user_data_dir(&default.join("Default")));
+        assert!(!is_default_user_data_dir(
+            &default.with_file_name("ChromePortableProfile")
+        ));
+    }
+}
+
+#[test]
+fn debug_port_ws_endpoint_is_loopback_and_port_pinned() {
+    assert_eq!(
+        validate_ws_endpoint("ws://127.0.0.1:9222/devtools/browser/abc-123", 9222),
+        Some("ws://127.0.0.1:9222/devtools/browser/abc-123".to_owned())
+    );
+    assert_eq!(
+        validate_ws_endpoint("ws://localhost:9333/devtools/browser/abc", 9333),
+        Some("ws://127.0.0.1:9333/devtools/browser/abc".to_owned())
+    );
+    for url in [
+        "ws://127.0.0.1:9223/devtools/browser/abc",
+        "ws://example.test:9222/devtools/browser/abc",
+        "wss://127.0.0.1:9222/devtools/browser/abc",
+        "ws://127.0.0.1:9222/devtools/page/abc",
+        "ws://127.0.0.1:9222/devtools/browser/../page",
+        "ws://127.0.0.1:9222/devtools/browser/abc?token=x",
+    ] {
+        assert_eq!(validate_ws_endpoint(url, 9222), None, "{url}");
+    }
+    assert_eq!(chromium_major_from_product("Chrome/152.0.0.0"), Some(152));
+    assert_eq!(chromium_major_from_product("HeadlessChrome/152.0.0.0"), None);
+}
+
+#[tokio::test]
+async fn probe_reports_missing_executable_and_unreachable_port_without_launching() {
+    let dir = tempfile::tempdir().unwrap();
+    let config = AttachedChromeLaunchConfig {
+        install_dir: Some(dir.path().to_path_buf()),
+        debug_port: Some(1),
+        profile_base_dir: Some(dir.path().to_path_buf()),
+        ..Default::default()
+    };
+    let probe = AttachedBrowser::probe_configured(&config).await;
+    assert_eq!(probe.state, "executable_missing");
+    assert!(!probe.executable_found);
+    assert!(!probe.reachable);
+    assert_eq!(probe.debug_port, 1);
+    assert!(!probe.user_data_dir_is_default);
+}

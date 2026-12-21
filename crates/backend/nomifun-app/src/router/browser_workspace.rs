@@ -55,6 +55,10 @@ pub(crate) fn routes(state: BrowserResourceApiState) -> Router {
                 .post(connect_attached)
                 .delete(disconnect_attached),
         )
+        .route(
+            "/api/browser-providers/attached-chrome/test",
+            post(test_attached),
+        )
         .with_state(state)
 }
 
@@ -70,6 +74,38 @@ struct CloseRequest {
 #[serde(deny_unknown_fields)]
 struct DisconnectAttachedRequest {
     incarnation: String,
+}
+
+/// Settings -> Capability & permissions Chrome configuration. All fields
+/// optional; an empty body keeps legacy already-running-Chrome discovery.
+#[derive(serde::Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+struct AttachedChromeConfigRequest {
+    install_dir: Option<String>,
+    debug_port: Option<u16>,
+    user_data_dir: Option<String>,
+}
+
+impl AttachedChromeConfigRequest {
+    fn into_config(
+        self,
+        data_dir: &std::path::Path,
+    ) -> nomi_browser_engine::attached_browser::AttachedChromeLaunchConfig {
+        let clean = |value: Option<String>| {
+            value
+                .map(|value| value.trim().to_owned())
+                .filter(|value| !value.is_empty())
+                .map(PathBuf::from)
+        };
+        nomi_browser_engine::attached_browser::AttachedChromeLaunchConfig {
+            install_dir: clean(self.install_dir),
+            debug_port: self.debug_port.filter(|port| *port != 0),
+            user_data_dir: clean(self.user_data_dir),
+            // App-managed independent profile: never Chrome's default
+            // user-data-dir, which refuses remote debugging.
+            profile_base_dir: Some(data_dir.join("browser")),
+        }
+    }
 }
 
 struct AttachedProviderApiError(
@@ -254,6 +290,7 @@ async fn attached_snapshot(
 async fn connect_attached(
     State(state): State<BrowserResourceApiState>,
     Extension(user): Extension<CurrentUser>,
+    Json(request): Json<AttachedChromeConfigRequest>,
 ) -> Result<
     Json<ApiResponse<crate::browser_workspace_provider::attached_provider::AttachedProviderSnapshot>>,
     Response,
@@ -263,7 +300,7 @@ async fn connect_attached(
             .into_response()
     })?;
     let snapshot = service
-        .connect(&user.id.to_string())
+        .connect(&user.id.to_string(), request.into_config(&state.data_dir))
         .await
         .map_err(|error| AttachedProviderApiError(error).into_response())?;
     Ok(Json(ApiResponse::ok(snapshot)))
@@ -283,4 +320,22 @@ async fn disconnect_attached(
         .await
         .map_err(|error| AttachedProviderApiError(error).into_response())?;
     Ok(Json(ApiResponse::ok(())))
+}
+
+
+/// Settings "test connection": probe executable/port/profile only.
+async fn test_attached(
+    State(state): State<BrowserResourceApiState>,
+    Extension(_user): Extension<CurrentUser>,
+    Json(request): Json<AttachedChromeConfigRequest>,
+) -> Result<
+    Json<ApiResponse<nomi_browser_engine::attached_browser::AttachedChromeProbe>>,
+    Response,
+> {
+    let service = state.attached_chrome.as_ref().ok_or_else(|| {
+        AppError::ProviderUnavailable("The attached Chrome Provider is unavailable on this host.".into())
+            .into_response()
+    })?;
+    let probe = service.probe(&request.into_config(&state.data_dir)).await;
+    Ok(Json(ApiResponse::ok(probe)))
 }

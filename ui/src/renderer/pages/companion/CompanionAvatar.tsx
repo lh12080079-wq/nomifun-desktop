@@ -25,12 +25,23 @@ interface CompanionAvatarProps {
   customFigure?: CustomFigureMeta | null;
   /** 自定义立绘的命中元素（index.tsx 的 data-companion-hit wrapper），用于挂 alpha 掩码。 */
   figureHitRef?: React.RefObject<HTMLElement | null>;
-  /** Optional circular clip (desktop figure shape setting). */
+  /**
+   * Circular clip. Avatar slots (bust crop: switcher, sidebar, session,
+   * quick panel, pickers) always render a custom figure circular; the
+   * full-body desktop figure follows this flag (the appearance setting).
+   * Pass `circular={false}` explicitly to opt an avatar slot out.
+   */
   circular?: boolean;
 }
 
 /** Renders the configured companion character. The single entry point every page uses. */
-const CompanionAvatar: React.FC<CompanionAvatarProps> = ({ character, mood, activity, size, displayMode, companionId, customFigure, figureHitRef, circular = false }) => {
+const CompanionAvatar: React.FC<CompanionAvatarProps> = ({ character, mood, activity, size, displayMode, companionId, customFigure, figureHitRef, circular }) => {
+  const isCustomFigure = character === CUSTOM_CHARACTER_ID && Boolean(companionId && customFigure);
+  // Unified avatar treatment: a custom image in an avatar slot (the bust
+  // crop CustomFigure uses at size <= 130, unless full-body is forced) is
+  // always shown as a circular portrait, whichever surface renders it.
+  const isAvatarSlot = displayMode !== 'full' && (size ?? 150) <= 130;
+  const circularClip = circular ?? (isCustomFigure && isAvatarSlot);
   const avatar = character === CUSTOM_CHARACTER_ID && companionId && customFigure
     ? (
       <CustomFigure
@@ -43,14 +54,14 @@ const CompanionAvatar: React.FC<CompanionAvatarProps> = ({ character, mood, acti
         size={size}
         displayMode={displayMode}
         hitRef={figureHitRef}
-        circular={circular}
+        circular={circularClip}
       />
     )
     : (() => {
       const { Component } = getCharacter(character);
       return <Component mood={mood} activity={activity} size={size} />;
     })();
-  if (!circular) return avatar;
+  if (!circularClip) return avatar;
   const box = size ?? 150;
   return (
     <div

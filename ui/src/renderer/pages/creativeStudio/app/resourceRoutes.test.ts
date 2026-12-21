@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { ASSET_LIBRARY_PATH, CANVASES_PATH, MATERIALS_PATH, PROMPTS_PATH, TEMPLATES_PATH, canvasPath, matchCanvasPath, resourceSectionForPath, resourceSpaceSectionForPath } from './resourceRoutes';
+import { ASSET_LIBRARY_PATH, CANVASES_PATH, MATERIALS_PATH, TEMPLATES_PATH, canvasPath, matchCanvasPath, resourceSectionForPath, resourceSpaceSectionForPath } from './resourceRoutes';
 import { normalizeCanvasResumeLocation, readCanvasResumeLocation, rememberCanvasResumeLocation } from './canvasResumeLocation';
 
 describe('resource destinations', () => {
@@ -8,7 +8,7 @@ describe('resource destinations', () => {
     expect(matchCanvasPath('/nomi/canvases/a%2Fb?view=canvas')).toEqual({ canvasId: 'a/b' });
     expect(resourceSectionForPath(CANVASES_PATH)).toBe('canvases');
     expect(resourceSectionForPath(MATERIALS_PATH)).toBe('assets');
-    expect(resourceSectionForPath(PROMPTS_PATH)).toBe('prompts');
+    expect(resourceSectionForPath('/asset-library/prompts')).toBeNull();
     expect(resourceSectionForPath(TEMPLATES_PATH)).toBe('templates');
     for (const path of ['/nomi', '/nomi/canvases-other', '/workshop/image', '/workshop/video', '/workshop/canvas/id']) {
       expect(resourceSectionForPath(path)).toBeNull();
@@ -18,7 +18,7 @@ describe('resource destinations', () => {
     expect(resourceSpaceSectionForPath(ASSET_LIBRARY_PATH)).toBe('assets');
     expect(resourceSpaceSectionForPath(`${MATERIALS_PATH}?q=reference`)).toBe('assets');
     expect(resourceSpaceSectionForPath(TEMPLATES_PATH)).toBe('templates');
-    expect(resourceSpaceSectionForPath(PROMPTS_PATH)).toBeNull();
+    expect(resourceSpaceSectionForPath('/asset-library/prompts')).toBeNull();
     expect(resourceSpaceSectionForPath(CANVASES_PATH)).toBeNull();
   });
   test('validates canvas resume paths and rejects non-canvas/external destinations', () => {

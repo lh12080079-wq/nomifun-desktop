@@ -114,7 +114,7 @@ describe('Guid Agent selector', () => {
     const connection = { incarnation: 'chrome-menu', state: 'connected' as const, chromium_major: 144 };
     const { page, open, selections } = renderSelector({
       resourceConfiguration: <BrowserResourceField value='managed-browser'
-        client={{ snapshot: async () => { reads += 1; return null; }, connect: async () => connection, disconnect: async () => {} }}
+        client={{ snapshot: async () => { reads += 1; return reads > 1 ? connection : null; }, connect: async () => connection, disconnect: async () => {}, test: async () => { throw new Error('unused'); } }}
         onChange={(choice) => choices.push(choice)} onReadinessChange={() => {}} />,
     });
     expect(page.queryByText(agentSettings.resources.pickerTitle)).toBeNull();
@@ -129,9 +129,9 @@ describe('Guid Agent selector', () => {
     expect(page.queryByText(agentSettings.resources.browser.setup)).toBeNull();
     fireEvent.click(page.getByRole('combobox'));
     await waitFor(() => expect(reads).toBe(1));
-    expect(page.getByText(agentSettings.resources.browser.setup)).toBeTruthy();
-    await waitFor(() => expect(page.getByText(agentSettings.resources.browser.connect).closest('button')?.disabled).toBe(false));
-    fireEvent.click(page.getByText(agentSettings.resources.browser.connect));
+    expect(await page.findByText(agentSettings.resources.browser.setup)).toBeTruthy();
+    // Connecting lives in Settings; after connecting there, refresh picks it up.
+    fireEvent.click(page.getByText(agentSettings.resources.browser.refresh));
     await page.findByText(agentSettings.resources.browser.states.connected);
     const option = await page.findByRole('option', { name: agentSettings.resources.browser.attached });
     // Floating UI dismisses on pointerdown. The nested combobox's portal must

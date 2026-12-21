@@ -1331,6 +1331,18 @@ export const storageRelocation = {
   cancel: httpPost<StorageRelocationResponse, StorageRelocationOperationRequest>('/api/system/storage-relocation/cancel'),
 };
 
+/** Settings -> Data -> Data backup (local folder + WebDAV). */
+export const dataBackup = {
+  status: httpGet<import('./dataBackupTypes').DataBackupStatus, void>('/api/system/data-backup/status'),
+  create: httpPost<import('./dataBackupTypes').CreateDataBackupResult, import('./dataBackupTypes').CreateDataBackupRequest>('/api/system/data-backup/create'),
+  list: httpPost<import('./dataBackupTypes').DataBackupEntry[], { source: import('./dataBackupTypes').DataBackupSource; webdav_password?: string }>('/api/system/data-backup/list'),
+  inspect: httpPost<import('./dataBackupTypes').DataBackupManifest, { source: import('./dataBackupTypes').DataBackupSource; name: string; passphrase?: string; webdav_password?: string }>('/api/system/data-backup/inspect'),
+  restore: httpPost<import('./dataBackupTypes').RestoreDataBackupResult, import('./dataBackupTypes').RestoreDataBackupRequest>('/api/system/data-backup/restore'),
+  delete: httpPost<void, { source: import('./dataBackupTypes').DataBackupSource; name: string; webdav_password?: string }>('/api/system/data-backup/delete'),
+  saveWebDavConfig: httpPost<import('./dataBackupTypes').DataBackupStatus, { url: string; username: string; password?: string }>('/api/system/data-backup/webdav/config'),
+  testWebDav: httpPost<void, { url?: string; username?: string; password?: string }>('/api/system/data-backup/webdav/test'),
+};
+
 // ---------------------------------------------------------------------------
 // Update — native Tauri updater
 // ---------------------------------------------------------------------------

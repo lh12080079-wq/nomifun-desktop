@@ -53,4 +53,36 @@ describe('official companion characters', () => {
     expect(html).toContain(`/api/companion/figures/${figureId}/image?`);
     expect(html).not.toContain('nomi-mochi');
   });
+
+  test('custom figure is circular in avatar slots but not as the full desktop figure', () => {
+    const custom = {
+      character: 'custom',
+      companionId: parseCompanionId('019f0000-0000-7000-8000-000000000002'),
+      customFigure: {
+        figureId: parseFigureId('019f0000-0000-7000-8000-000000000001'),
+        aspect: 0.8,
+        headBox: { x: 0.2, y: 0.1, w: 0.6, h: 0.4 },
+        sizeTier: 'm' as const,
+      },
+      mood: 'content' as const,
+      activity: 'idle' as const,
+    };
+    // Switcher / sidebar / session avatar sizes: circular without opt-in.
+    for (const size of [24, 38, 42, 88]) {
+      const html = renderToStaticMarkup(<CompanionAvatar {...custom} size={size} />);
+      expect(html).toContain('nomi-companion-circular');
+      expect(html).toContain('border-radius:50%');
+      expect(html).toContain(`width:${size}px;height:${size}px`);
+    }
+    // Full-body desktop figure keeps its silhouette unless the setting is on.
+    const full = renderToStaticMarkup(<CompanionAvatar {...custom} size={220} displayMode='full' />);
+    expect(full).not.toContain('nomi-companion-circular');
+    const fullCircular = renderToStaticMarkup(
+      <CompanionAvatar {...custom} size={220} displayMode='full' circular />
+    );
+    expect(fullCircular).toContain('nomi-companion-circular');
+    // Explicit opt-out still wins in an avatar slot.
+    const optedOut = renderToStaticMarkup(<CompanionAvatar {...custom} size={38} circular={false} />);
+    expect(optedOut).not.toContain('nomi-companion-circular');
+  });
 });

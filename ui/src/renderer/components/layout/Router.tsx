@@ -6,11 +6,10 @@ import ProtectedAppRuntime from '@renderer/components/layout/ProtectedAppRuntime
 import RouteErrorBoundary from '@renderer/components/layout/RouteErrorBoundary';
 import LegacyEnhancedToolsRedirect from '@renderer/pages/enhancedTools/LegacyEnhancedToolsRedirect';
 import { useAuth } from '@renderer/hooks/context/AuthContext';
-import { CANVASES_PATH, CANVAS_PATTERN, ASSET_LIBRARY_PATH, MATERIALS_PATH, PROMPTS_PATH, TEMPLATES_PATH, resourceSectionForPath } from '@renderer/pages/creativeStudio/app/resourceRoutes';
+import { CANVASES_PATH, CANVAS_PATTERN, ASSET_LIBRARY_PATH, MATERIALS_PATH, TEMPLATES_PATH, resourceSectionForPath } from '@renderer/pages/creativeStudio/app/resourceRoutes';
 import {
   loadCreativeStudioCanvasRoute,
   loadCreativeStudioCanvasesRoute,
-  loadCreativeStudioPromptsRoute,
   loadKnowledgeDetailRoute,
   loadResourcePageBoundary,
   loadResourceSpaceRoute,
@@ -48,7 +47,6 @@ const KnowledgeDetailPage = React.lazy(loadKnowledgeDetailRoute);
 
 const ResourcePageBoundary = React.lazy(loadResourcePageBoundary);
 const CreativeStudioCanvasesRoute = React.lazy(loadCreativeStudioCanvasesRoute);
-const CreativeStudioPromptsRoute = React.lazy(loadCreativeStudioPromptsRoute);
 const ResourceSpaceRoute = React.lazy(loadResourceSpaceRoute);
 const CreativeStudioCanvasRoute = React.lazy(loadCreativeStudioCanvasRoute);
 const CompanionPage = React.lazy(() => import('@renderer/pages/companion'));
@@ -150,7 +148,6 @@ const PanelRoute: React.FC<{ layout: React.ReactElement }> = ({ layout }) => {
                 <Route path={MATERIALS_PATH} element={null} />
                 <Route path={TEMPLATES_PATH} element={null} />
               </Route>
-              <Route path={PROMPTS_PATH} element={withRouteFallback(CreativeStudioPromptsRoute)} />
             </Route>
             {/* Agent authoring is public; platform capabilities remain separate destinations. */}
             <Route path='/agent' element={withRouteFallback(AgentSettingsPage)} />

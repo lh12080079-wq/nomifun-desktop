@@ -141,6 +141,14 @@ pub fn system_routes(state: SystemRouterState) -> Router {
         .route("/api/system/storage-relocation/start", post(crate::storage_relocation::start))
         .route("/api/system/storage-relocation/status", get(crate::storage_relocation::status))
         .route("/api/system/storage-relocation/cancel", post(crate::storage_relocation::cancel))
+        .route("/api/system/data-backup/status", get(crate::data_backup::status))
+        .route("/api/system/data-backup/create", post(crate::data_backup::create))
+        .route("/api/system/data-backup/list", post(crate::data_backup::list))
+        .route("/api/system/data-backup/inspect", post(crate::data_backup::inspect))
+        .route("/api/system/data-backup/restore", post(crate::data_backup::restore))
+        .route("/api/system/data-backup/delete", post(crate::data_backup::delete))
+        .route("/api/system/data-backup/webdav/config", post(crate::data_backup::save_webdav_config))
+        .route("/api/system/data-backup/webdav/test", post(crate::data_backup::test_webdav))
         .with_state(state)
 }
 

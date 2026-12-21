@@ -31,7 +31,6 @@ export const SIDER_CUSTOMIZATION_ITEMS: readonly SiderCustomizationItem[] = [
   { id: 'canvases', labelKey: 'creativeStudio.navigation.canvases', groupKey: 'common.siderSection.common' },
   { id: 'knowledge', labelKey: 'common.sidebar.knowledge', groupKey: 'common.siderSection.data' },
   { id: 'resources', labelKey: 'common.sidebar.resources', groupKey: 'common.siderSection.data' },
-  { id: 'prompts', labelKey: 'creativeStudio.navigation.prompts', groupKey: 'common.siderSection.data' },
   { id: 'scheduled', labelKey: 'common.sidebar.scheduled', groupKey: 'common.siderSection.automation' },
   { id: 'requirements', labelKey: 'common.sidebar.requirements', groupKey: 'common.siderSection.automation' },
   { id: 'enhanced', labelKey: 'common.sidebar.enhanced', groupKey: 'common.siderSection.tools' },

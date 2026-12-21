@@ -21,11 +21,11 @@ interface SiderCustomizerProps {
 }
 
 /**
- * Modal for showing/hiding primary sidebar entries and changing their order.
- * Persists through configService (system.siderCustomization) and updates the
- * rail optimistically through the same store subscription.
+ * Shared controls for showing/hiding primary sidebar entries and changing
+ * their order. Persists through configService (system.siderCustomization) and
+ * updates the rail optimistically through the same store subscription.
  */
-const SiderCustomizer: React.FC<SiderCustomizerProps> = ({ visible, onClose, preference }) => {
+export const SiderCustomizerControls: React.FC<{ preference: SiderCustomizationPreference | undefined }> = ({ preference }) => {
   const { t } = useTranslation();
   const layout = useMemo(() => resolveSiderLayout(preference), [preference]);
 
@@ -57,17 +57,7 @@ const SiderCustomizer: React.FC<SiderCustomizerProps> = ({ visible, onClose, pre
   const reset = () => void commit({});
 
   return (
-    <Modal
-      visible={visible}
-      title={t('common.sidebar.customize')}
-      onCancel={onClose}
-      footer={
-        <Button type='secondary' onClick={reset}>
-          {t('common.sidebar.reset')}
-        </Button>
-      }
-      style={{ width: 420 }}
-    >
+    <>
       <div className='text-12px text-t-secondary mb-8px'>{t('common.sidebar.customizeHint')}</div>
       <div className='flex flex-col gap-4px'>
         {layout.map((item, index) => (
@@ -98,6 +88,20 @@ const SiderCustomizer: React.FC<SiderCustomizerProps> = ({ visible, onClose, pre
           </div>
         ))}
       </div>
+      <div className='mt-8px'>
+        <Button type='secondary' size='mini' onClick={reset}>
+          {t('common.sidebar.reset')}
+        </Button>
+      </div>
+    </>
+  );
+};
+
+const SiderCustomizer: React.FC<SiderCustomizerProps> = ({ visible, onClose, preference }) => {
+  const { t } = useTranslation();
+  return (
+    <Modal visible={visible} title={t('common.sidebar.customize')} onCancel={onClose} footer={null} style={{ width: 420 }}>
+      <SiderCustomizerControls preference={preference} />
     </Modal>
   );
 };

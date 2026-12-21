@@ -1,6 +1,9 @@
 //! System services: provider management, model fetching, settings, and version checks.
 pub mod bedrock_probe;
 pub mod client_pref;
+pub mod data_backup;
+mod data_backup_credentials;
+mod data_backup_webdav;
 pub mod model_fetcher;
 pub mod model_management;
 pub mod model_gateway;

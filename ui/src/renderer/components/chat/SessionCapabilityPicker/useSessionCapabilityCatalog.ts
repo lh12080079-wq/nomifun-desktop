@@ -2,6 +2,7 @@ import { ipcBridge } from '@/common';
 import { appHosting } from '@/common/adapter/appHostingBridge';
 import { feishuConnector } from '@/common/adapter/feishuConnectorBridge';
 import type { ConnectorId } from '@/common/connectors';
+import { configService } from '@/common/config/configService';
 import { parseMcpServerId } from '@/common/types/ids';
 import { ensureBackendMcpCatalog, subscribeMcpCatalogChanged } from '@/renderer/hooks/mcp/catalog';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -16,13 +17,24 @@ const EMPTY_CATALOG: SessionCapabilityCatalog = {
 
 /** Connector-provided skills stay opt-in but only once the connector is usable. */
 const loadConnectorReadiness = async (): Promise<Partial<Record<ConnectorId, boolean>>> => {
-  try {
-    const status = await feishuConnector.status();
-    const ready = status.phase === 'ready' && status.connection.enabled && status.runtime.phase === 'ready' && !!status.actor;
-    return { feishu: ready };
-  } catch {
-    return {};
+  // Generic connectors are configuration records: enabled means usable. The
+  // migrated legacy entry additionally requires its backend connection.
+  const list = configService.get('connectors.generic');
+  const readiness: Partial<Record<ConnectorId, boolean>> = {};
+  for (const connector of list ?? []) {
+    if (connector.enabled && connector.migratedFrom !== 'feishu') readiness[connector.id] = true;
   }
+  const legacy = list?.find((connector) => connector.migratedFrom === 'feishu');
+  if (list === undefined || (legacy && legacy.enabled)) {
+    try {
+      const status = await feishuConnector.status();
+      const ready = status.phase === 'ready' && status.connection.enabled && status.runtime.phase === 'ready' && !!status.actor;
+      readiness[legacy?.id ?? 'migrated-feishu'] = ready;
+    } catch {
+      // Leave the legacy entry unready; generic entries stay usable.
+    }
+  }
+  return readiness;
 };
 
 const mergeSkills = (

@@ -174,7 +174,7 @@ async fn real_app_quit_detaches_attached_chrome_without_closing_or_reloading_ori
         let attached=crate::AttachedChromeProviderService::with_conformance_port_file(profile.join("DevToolsActivePort"));
         attached.install_session_verifier(Arc::new(ExactFixtureOwner {owner:owner.clone(),session:session.clone()})).unwrap();
         services.attached_chrome=Some(attached.clone());
-        let connected=attached.connect(&owner).await.unwrap();
+        let connected=attached.connect(&owner, nomi_browser_engine::attached_browser::AttachedChromeLaunchConfig::default()).await.unwrap();
         let resource=attached.resource(&owner,&session).await.unwrap();let turn=resource.begin_run().await.unwrap();
         let tabs=turn.invoke(AttachedBrowserCommand::Tabs {}).await.unwrap();
         let tab=tabs["tabs"].as_array().unwrap().iter().find(|tab|tab["title"]=="T36 original task page").unwrap()["tab_id"].as_str().unwrap().to_owned();
@@ -194,7 +194,7 @@ async fn real_app_quit_detaches_attached_chrome_without_closing_or_reloading_ori
         assert!(services.database.pool().is_closed(),"actual AppServices storage shutdown must complete");
         assert!(attached.snapshot(&owner).unwrap().is_none(),"the application releases its provider socket");
         assert_eq!(attached.conformance_claim_counts(),(0,0),"original runs/claims are drained during App Quit");
-        assert!(attached.connect(&owner).await.is_err(),"application Quit seals reconnect admission");
+        assert!(attached.connect(&owner, nomi_browser_engine::attached_browser::AttachedChromeLaunchConfig::default()).await.is_err(),"application Quit seals reconnect admission");
         assert!(turn.invoke(AttachedBrowserCommand::Observe {tab_id:tab}).await.is_err(),"a retained old Run cannot reuse the disconnected provider");
         assert!(external_owner.child_mut().try_wait().unwrap().is_none(),"App Quit must preserve the externally owned Chrome process");
         assert!(profile.is_dir()&&profile.join("DevToolsActivePort").is_file(),"App Quit cannot remove the external browser Profile/connection marker");

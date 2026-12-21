@@ -132,12 +132,12 @@ describe('Enhanced Tools navigation with the real page', () => {
     expect(new URLSearchParams(view.router.state.location.search).get('keep')).toBe('1');
   });
 
-  test('connectors tab lists the Feishu connector without library actions', async () => {
+  test('connectors tab lists generic connectors without library actions', async () => {
     const f = fixture();
     track(spyOn(feishuConnector, 'status').mockRejectedValue(new Error('offline')));
     const view = await f.mount('/enhanced-tools?category=connectors&keep=1');
     expect(view.getByRole('tab', { name: /^Connectors/ }).getAttribute('aria-selected')).toBe('true');
-    await view.findByTestId('connector-card-feishu');
+    await view.findByText(settings.connectors.add);
     expect(view.queryByTestId('enhanced-tools-add')).toBeNull();
     expect(view.queryByTestId('input-search-mcp')).toBeNull();
     expect(view.queryByTestId('input-search-skills')).toBeNull();

@@ -161,6 +161,10 @@ fn init_environment_inner(
         .map(|lock| lock.protected_root().to_path_buf())
         .unwrap_or_else(|| data_root_work_lock.protected_root().to_path_buf());
 
+    // Apply a staged data-backup overwrite restore before the database is
+    // opened; the live SQLite file cannot be swapped under an open pool.
+    nomifun_common::data_backup::apply_pending_restore(&data_dir, &work_dir)?;
+
     let log_dir = cli
         .log_dir
         .clone()

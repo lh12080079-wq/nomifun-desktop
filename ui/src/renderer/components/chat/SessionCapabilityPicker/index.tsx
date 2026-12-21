@@ -1,5 +1,5 @@
 import type { IMcpServer } from '@/common/config/storage';
-import { isConnectorProvidedSkill } from '@/common/connectors';
+import { connectorIdForSkill, isConnectorProvidedSkill } from '@/common/connectors';
 import { useSkillDisplay } from '@/renderer/services/skills/useSkillDisplay';
 import { useMcpDisplayName } from '@/renderer/services/mcp/useMcpDisplayName';
 import { enhancedToolsUrl } from '@/renderer/pages/enhancedTools/routes';
@@ -208,7 +208,8 @@ const SessionCapabilityPicker: React.FC<SessionCapabilityPickerProps> = ({
               const display = getSkillDisplay(skill);
               const checked = selectedSkills.has(skill.name);
               const connectorProvided = isConnectorProvidedSkill(skill.name);
-              const connectorBlocked = connectorProvided && catalog.connectorsReady?.feishu !== true;
+              const connectorId = connectorProvided ? connectorIdForSkill(skill.name) : undefined;
+              const connectorBlocked = connectorProvided && (!connectorId || catalog.connectorsReady?.[connectorId] !== true);
               const unavailable = skill.session_available === false;
               const rowDisabled = disabled || readOnlyKinds.includes('skills') || ((unavailable || connectorBlocked) && !checked);
               const description = display.description || t('settings.skillsHub.noDescription', { defaultValue: 'No description provided.' });

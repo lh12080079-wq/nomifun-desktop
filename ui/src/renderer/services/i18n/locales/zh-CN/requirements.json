@@ -163,26 +163,61 @@
   },
   "source": {
     "connectedTitle": "已连接",
-    "upcomingTitle": "即将支持 · 已为对接预留",
+    "genericTitle": "通用数据源",
+    "genericHint": "数据源为通用配置：自选类型、端点与凭据引用，不预置任何厂商。凭据只保存环境变量名。",
+    "add": "添加数据源",
+    "edit": "编辑",
+    "delete": "删除",
+    "save": "保存",
+    "cancel": "取消",
+    "emptyHint": "尚未配置通用数据源。添加 HTTP API / 数据库 / 文件 / MCP 数据源后在此管理。",
+    "name": "名称",
+    "namePlaceholder": "例如：内部需求 API",
+    "kind": "类型",
+    "kinds": {
+      "http-api": "HTTP API",
+      "database": "数据库",
+      "file": "文件 / 文件夹",
+      "mcp-http": "MCP（HTTP）"
+    },
+    "endpoint": "端点 / 路径",
+    "endpointPlaceholder": {
+      "http-api": "https://api.example.com/requirements",
+      "database": "连接串模板（凭据走环境变量）",
+      "file": "文件或文件夹路径",
+      "mcp-http": "https://example.com/mcp"
+    },
+    "auth": "凭据方式",
+    "authKinds": {
+      "none": "无凭据",
+      "bearer-env": "Bearer Token（环境变量）",
+      "api-key-env": "API Key 请求头（环境变量）"
+    },
+    "authEnv": "凭据环境变量名",
+    "authEnvHint": "只保存变量名，密钥值从本机环境变量读取，不写入配置。",
+    "authHeader": "请求头名称",
+    "sync": "同步方式",
+    "syncKinds": {
+      "manual": "手动同步",
+      "periodic": "周期同步"
+    },
+    "enabled": "启用",
     "status": {
       "active": "使用中",
-      "soon": "即将支持",
-      "planned": "规划中"
+      "enabled": "已启用",
+      "disabled": "已停用"
     },
-    "connect": "连接…",
     "count": "{{count}} 条需求",
     "local": {
       "name": "本地需求库",
       "desc": "应用内创建与管理，离线可用"
     },
-    "lark": {
-      "name": "飞书 · Lark 多维表格",
-      "desc": "把多维表格记录映射为需求，周期同步（只读为先）"
+    "validation": {
+      "name": "请填写数据源名称。",
+      "empty": "请填写端点 / 路径。",
+      "url": "端点须为 http:// 或 https:// 地址。",
+      "authEnv": "请填写合法的环境变量名（字母、数字、下划线）。"
     },
-    "other": {
-      "name": "其他第三方",
-      "desc": "通用 API / Notion / Jira 等，按同一套来源接口接入"
-    },
-    "note": "每条需求带「来源」标记；平台对接收口抽象为「数据源提供方」，本地只是其中一种。未来接入 = 新增一个 provider，不改核心 CRUD。"
+    "note": "每条需求带「来源」标记；通用数据源按同一套来源接口接入，本地只是其中一种。旧的预留占位未保存任何配置，移除不丢数据。"
   }
 }

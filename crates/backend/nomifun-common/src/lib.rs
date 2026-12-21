@@ -9,6 +9,7 @@ mod atomic_file;
 mod case_convert;
 mod crypto;
 pub mod dir_config;
+pub mod data_backup;
 pub mod dataset_roots;
 mod enums;
 mod error;

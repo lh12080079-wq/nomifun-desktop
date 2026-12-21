@@ -19,7 +19,7 @@ import {
 } from '@/renderer/utils/model/modelPlatforms';
 import ModalHOC from '@/renderer/utils/ui/ModalHOC';
 import { useArcoMessage } from '@/renderer/utils/ui/useArcoMessage';
-import { AutoComplete, Form, Input, Select } from '@arco-design/web-react';
+import { AutoComplete, Checkbox, Form, Input, Select } from '@arco-design/web-react';
 import { LinkCloud } from '@icon-park/react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -60,6 +60,7 @@ import {
 import useProviderAutoConfiguration from './useProviderAutoConfiguration';
 import ProviderCompatibilityModePicker from './ProviderCompatibilityModePicker';
 import ModelGatewaySetup from './ModelGatewaySetup';
+import { bulkAddProviderModels } from '@/renderer/pages/modelHub/bulkAddProviderModels';
 
 const ProviderLogo: React.FC<{ logo: string | null; name: string; size?: number }> = ({
   logo,
@@ -101,6 +102,11 @@ const AddPlatformModal = ModalHOC<{
   const [gatewayFooterContainer, setGatewayFooterContainer] = useState<HTMLElement | null>(null);
   const [protocolDetecting, setProtocolDetecting] = useState(false);
   const [discoverySkipped, setDiscoverySkipped] = useState(false);
+  // First-add convenience: import the whole catalog (per modality) right
+  // after creation, reusing the provider-list bulk import. On by default;
+  // the initial model configured above is de-duplicated by that import.
+  const [importAllModels, setImportAllModels] = useState(true);
+  const [bulkImportProgress, setBulkImportProgress] = useState<string>();
   const [focusedCallConfigTask, setFocusedCallConfigTask] = useState<ModelTask>();
   const [compatibilityMode, setCompatibilityMode] =
     useState<ProviderCompatibilityMode>('auto');
@@ -479,6 +485,48 @@ const AddPlatformModal = ModalHOC<{
         ...(pendingConnections.length > 0 ? { connections: pendingConnections } : {}),
         ...(isBedrock && bedrockConfig ? { bedrock_config: bedrockConfig } : {}),
       });
+      if (importAllModels) {
+        try {
+          const result = await bulkAddProviderModels(created, (done, total) =>
+            setBulkImportProgress(
+              t('settings.modelBulkAdd.importing', {
+                defaultValue: '正在添加全部模型（{{done}}/{{total}}）…',
+                done,
+                total,
+              })
+            )
+          );
+          if (result.added.length > 0) {
+            message.success(
+              t('settings.modelBulkAdd.done', {
+                defaultValue: '已添加 {{count}} 个模型（跳过 {{skipped}} 个，失败 {{failed}} 个）',
+                count: result.added.length,
+                skipped: result.skipped.length,
+                failed: result.failed.length,
+              })
+            );
+          } else if (result.failed.length > 0) {
+            message.warning(
+              t('settings.modelBulkAdd.noneAdded', {
+                defaultValue: '没有可添加的新模型（跳过 {{skipped}} 个，失败 {{failed}} 个）',
+                skipped: result.skipped.length,
+                failed: result.failed.length,
+              })
+            );
+          }
+        } catch (error) {
+          // The provider itself was created; bulk import can be retried from
+          // the provider list's one-click action, so don't fail the submit.
+          console.error('bulk model import after provider create failed', error);
+          message.warning(
+            error instanceof Error
+              ? error.message
+              : t('settings.modelBulkAdd.failed', { defaultValue: '批量添加模型失败' })
+          );
+        } finally {
+          setBulkImportProgress(undefined);
+        }
+      }
       onSubmit(created);
       modalCtrl.close();
     } catch (error) {
@@ -782,6 +830,27 @@ const AddPlatformModal = ModalHOC<{
           connections={pendingConnections}
           onCreateConnection={addPendingConnection}
         />}
+
+        {!isModelGateway && !focusedCallConfigTask && (
+          <div className='flex flex-col gap-4px'>
+            <Checkbox
+              checked={importAllModels}
+              disabled={saving}
+              onChange={(checked) => setImportAllModels(checked)}
+            >
+              {t('settings.modelBulkAdd.onCreate', {
+                defaultValue: '创建后一键添加全部模型',
+              })}
+            </Checkbox>
+            <div className='text-12px text-t-secondary pl-24px'>
+              {bulkImportProgress ??
+                t('settings.modelBulkAdd.onCreateHint', {
+                  defaultValue:
+                    '按模态分类导入供应商目录中的全部模型（对话、向量、语音、图像等），已存在的自动跳过。',
+                })}
+            </div>
+          </div>
+        )}
       </div>
     </ModelConfigurationPanel>
   );

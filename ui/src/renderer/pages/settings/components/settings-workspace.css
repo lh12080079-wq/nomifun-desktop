@@ -21,6 +21,7 @@
 .general-settings-page .cv-row__copy p { margin-top: 2px; }
 .general-settings-page .cv-row__note { margin-top: 3px; }
 .general-settings-page .cv-row__control { max-width: 48%; flex-wrap: wrap; justify-content: flex-end; }
+.general-settings-page .cv-settings-panel { padding: 12px 0; }
 .general-settings-page .settings-language-select .arco-select-view { border: 1px solid var(--color-border-2); border-radius: 8px; background-color: var(--color-bg-1) !important; font-size: 12px; }
 .general-settings-page .settings-language-select:hover .arco-select-view { border-color: var(--color-border-3); }
 .general-settings-page .settings-language-select:focus-within .arco-select-view { border-color: var(--control-focus-ring, var(--color-primary)); }

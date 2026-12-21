@@ -4,10 +4,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useRef } from 'react';
 import { useConfig } from '@/renderer/hooks/config/useConfig';
 import { resolveSiderLayout } from '@/common/config/siderCustomization';
-import SiderCustomizer from './SiderCustomizer';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { preloadResourceRoute } from '@renderer/components/layout/routePreload';
@@ -15,9 +14,9 @@ import { cleanupSiderTooltips, getSiderTooltipProps } from '@renderer/utils/ui/s
 import { useAuth } from '@renderer/hooks/context/AuthContext';
 import { blurActiveElement } from '@renderer/utils/ui/focus';
 import { isDesktopShell } from '@renderer/utils/platform';
-import { CANVASES_PATH, MATERIALS_PATH, PROMPTS_PATH, resourceSpaceSectionForPath } from '@renderer/pages/creativeStudio/app/resourceRoutes';
+import { CANVASES_PATH, MATERIALS_PATH, resourceSpaceSectionForPath } from '@renderer/pages/creativeStudio/app/resourceRoutes';
 import { ENHANCED_TOOLS_PATH, enhancedToolsUrl } from '@renderer/pages/enhancedTools/routes';
-import { Drag, FileText, FullScreen } from '@icon-park/react';
+import { FullScreen } from '@icon-park/react';
 import SiderNavItem from './SiderNav/SiderNavItem';
 import { requestCreativeStudioBeforeLeave } from '@renderer/pages/creativeStudio/app/beforeLeave';
 import { readCanvasResumeLocation, rememberCanvasResumeLocation } from '@renderer/pages/creativeStudio/app/canvasResumeLocation';
@@ -65,7 +64,6 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
   const { pathname, search, hash } = location;
 
   const navigate = useNavigate();
-  const [customizing, setCustomizing] = useState(false);
   const [siderPref] = useConfig('system.siderCustomization');
   const siderLayout = resolveSiderLayout(siderPref);
   const { logout, status } = useAuth();
@@ -209,8 +207,6 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
                   entry = <SiderKnowledgeEntry isActive={pathname.startsWith('/knowledge')} collapsed={collapsed} siderTooltipProps={siderTooltipProps} onClick={handleKnowledgeClick} />; break;
                 case 'resources':
                   entry = <div className='shrink-0' onMouseEnter={() => void preloadResourceRoute(lastResourcePathRef.current)} onFocusCapture={() => void preloadResourceRoute(lastResourcePathRef.current)}><SiderResourceSpaceEntry isActive={resourceSpaceSectionForPath(pathname) !== null} collapsed={collapsed} siderTooltipProps={siderTooltipProps} onClick={handleResourceSpaceClick} /></div>; break;
-                case 'prompts':
-                  entry = <SiderNavItem label={t('creativeStudio.navigation.prompts', { defaultValue: '提示词库' })} icon={<FileText theme='outline' size={collapsed ? 20 : 16} fill='currentColor' />} isActive={pathname === PROMPTS_PATH} collapsed={collapsed} siderTooltipProps={siderTooltipProps} onClick={() => navTo(PROMPTS_PATH)} />; break;
                 case 'scheduled':
                   entry = <SiderScheduledEntry isActive={pathname === '/scheduled'} collapsed={collapsed} siderTooltipProps={siderTooltipProps} onClick={handleScheduledClick} />; break;
                 case 'requirements':
@@ -231,15 +227,6 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
       </div>
       {/* Bottom pinned settings group. */}
       <div className='shrink-0 mt-auto pt-5px flex flex-col gap-1px border-t border-solid border-[var(--color-border-2)] border-l-0 border-r-0 border-b-0'>
-        {!isSettings && (
-          <SiderNavItem
-            label={t('common.sidebar.customize')}
-            icon={<Drag theme='outline' size={collapsed ? 20 : 16} fill='currentColor' />}
-            collapsed={collapsed}
-            siderTooltipProps={siderTooltipProps}
-            onClick={() => setCustomizing(true)}
-          />
-        )}
         <SiderSectionHeader label={t('common.siderSection.settings')} collapsed={collapsed} collapsedRule={false} />
         <SiderModelHubEntry isActive={pathname.startsWith('/models')} collapsed={collapsed} siderTooltipProps={siderTooltipProps} onClick={handleModelHubClick} />
         <SiderOpenCapabilitiesEntry isActive={pathname.startsWith('/connections')} collapsed={collapsed} siderTooltipProps={siderTooltipProps} onClick={handleOpenCapabilitiesClick} />
@@ -252,7 +239,6 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
           onLogoutClick={handleLogout}
         />
       </div>
-      {!isSettings && <SiderCustomizer visible={customizing} onClose={() => setCustomizing(false)} preference={siderPref} />}
     </div>
   );
 };

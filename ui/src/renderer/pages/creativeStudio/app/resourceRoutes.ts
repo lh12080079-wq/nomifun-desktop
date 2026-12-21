@@ -3,9 +3,8 @@ export const CANVASES_PATH = '/nomi/canvases';
 export const CANVAS_PATTERN = '/nomi/canvases/:canvasId';
 export const ASSET_LIBRARY_PATH = '/asset-library';
 export const MATERIALS_PATH = '/asset-library/materials';
-export const PROMPTS_PATH = '/asset-library/prompts';
 export const TEMPLATES_PATH = '/asset-library/templates';
-export type ResourceSection = 'canvases' | 'canvas' | 'assets' | 'prompts' | 'templates';
+export type ResourceSection = 'canvases' | 'canvas' | 'assets' | 'templates';
 const pathnameOf = (path: string): string =>
   (path.split(/[?#]/, 1)[0] || '/').replace(/\/+$/, '') || '/';
 export const canvasPath = (canvasId: string): string => {
@@ -25,11 +24,10 @@ export function resourceSectionForPath(path: string): ResourceSection | null {
   if (pathname === CANVASES_PATH) return 'canvases';
   if (matchCanvasPath(pathname)) return 'canvas';
   if (pathname === ASSET_LIBRARY_PATH || pathname === MATERIALS_PATH) return 'assets';
-  if (pathname === PROMPTS_PATH) return 'prompts';
   if (pathname === TEMPLATES_PATH) return 'templates';
   return null;
 }
-/** Prompts are an independent destination even though their URL shares a prefix. */
+/** Standalone prompt library page is no longer routed; its URL stays outside the resource space. */
 export function resourceSpaceSectionForPath(path: string): 'assets' | 'templates' | null {
   const section = resourceSectionForPath(path);
   return section === 'assets' || section === 'templates' ? section : null;

@@ -338,7 +338,7 @@ const ModelModalContent: React.FC = () => {
   const deletionPending = useRef(false);
   const [deletionError, setDeletionError] = useState('');
   const editableProviders = useMemo(() => data ?? [], [data]);
-  /** One-click: add every catalog model this provider exposes (chat-capable). */
+  /** One-click: add every catalog model, each under its own modality. */
   const bulkAddModels = (
     platform: IProvider
   ) => {

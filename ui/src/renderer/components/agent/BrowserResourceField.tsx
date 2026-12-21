@@ -12,64 +12,55 @@ type Props = {
   client?: AttachedChromeClient;
 };
 
+/**
+ * Per-session browser resource choice only. The Chrome remote-debugging
+ * connection itself (portable install dir, debug port, independent
+ * user-data-dir, test/connect) is configured once in
+ * Settings -> Capability & permissions -> Browser Use.
+ */
 export default function BrowserResourceField({ value = 'managed-browser', onChange, onReadinessChange, disabled = false, client = attachedChromeClient }: Props) {
   const { t } = useTranslation();
   const [snapshot, setSnapshot] = useState<AttachedChromeSnapshot | null>(null);
-  const [pending, setPending] = useState<'read' | 'connect' | 'disconnect' | null>(null);
+  const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
   const [configurationOpen, setConfigurationOpen] = useState(false);
-  const showConnectionConfiguration = value === 'attached-chrome' || configurationOpen;
+  const showStatus = value === 'attached-chrome' || configurationOpen;
   const generation = useRef(0);
   const connected = snapshot?.state === 'connected';
-  const ready = value === 'managed-browser'
-    ? pending !== 'connect' && pending !== 'disconnect'
-    : !pending && value === 'attached-chrome' && connected && !error;
+  const ready = value === 'managed-browser' ? true : !pending && connected && !error;
 
   useEffect(() => { onReadinessChange(ready); }, [onReadinessChange, ready]);
+
+  const refresh = async () => {
+    const current = ++generation.current;
+    setPending(true);
+    setError(false);
+    try {
+      const next = await client.snapshot();
+      if (generation.current === current) setSnapshot(next);
+    } catch {
+      if (generation.current === current) setError(true);
+    } finally {
+      if (generation.current === current) setPending(false);
+    }
+  };
+
   useEffect(() => {
-    if (!showConnectionConfiguration) {
-      setPending(null);
+    if (!showStatus) {
+      setPending(false);
       setError(false);
       return;
     }
-    const current = ++generation.current;
-    setPending('read');
-    setError(false);
-    void client.snapshot().then((next) => {
-      if (generation.current === current) setSnapshot(next);
-    }).catch(() => {
-      if (generation.current === current) setError(true);
-    }).finally(() => {
-      if (generation.current === current) setPending(null);
-    });
+    void refresh();
     return () => { generation.current += 1; };
-  }, [client, showConnectionConfiguration]);
-
-  const act = async (operation: 'read' | 'connect' | 'disconnect') => {
-    if (disabled || pending) return;
-    const current = ++generation.current;
-    setPending(operation);
-    setError(false);
-    try {
-      const next = operation === 'connect'
-        ? await client.connect()
-        : operation === 'disconnect' && snapshot
-          ? await client.disconnect(snapshot.incarnation).then(() => null)
-          : await client.snapshot();
-      if (generation.current === current) setSnapshot(next);
-    } catch {
-      // A stale incarnation or busy disconnect leaves the observed connection
-      // intact; never claim disconnect success or replay a mutating request.
-      if (generation.current === current) setError(true);
-    } finally {
-      if (generation.current === current) setPending(null);
-    }
-  };
+    // refresh is intentionally re-run only when the status row appears.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [client, showStatus]);
 
   return <div className={styles.field}>
     <span className={styles.fieldLabel}>{t('agentSettings.resources.kinds.browser')}</span>
     <div className={styles.fieldControl}>
-      <Select value={value} disabled={disabled || Boolean(pending)}
+      <Select value={value} disabled={disabled || pending}
         aria-label={t('agentSettings.resources.selectAria', { resource: t('agentSettings.resources.kinds.browser') })}
         onVisibleChange={(visible) => { if (visible) setConfigurationOpen(true); }}
         onSelect={(next) => {
@@ -85,18 +76,15 @@ export default function BrowserResourceField({ value = 'managed-browser', onChan
         <Select.Option value='attached-chrome' disabled={!connected}>{t('agentSettings.resources.browser.attached')}</Select.Option>
       </Select>
     </div>
-    {showConnectionConfiguration && <>
+    {showStatus && <>
       <span className={styles.fieldHint}>{t('agentSettings.resources.browser.scope')}</span>
       <div className={styles.fieldControl}>
         <span className={`${styles.fieldHint} ${error ? styles.fieldError : ''}`} role='status'>
           {pending ? <Spin size={10} /> : error ? t('agentSettings.resources.browser.failed') : t(`agentSettings.resources.browser.states.${snapshot?.state ?? 'disconnected'}`)}
         </span>
-        <Button size='mini' disabled={disabled || Boolean(pending)} onClick={() => void act('read')}>{t('agentSettings.resources.browser.refresh')}</Button>
-        <Button size='mini' disabled={disabled || Boolean(pending)} onClick={() => void act(snapshot ? 'disconnect' : 'connect')}>
-          {t(snapshot ? 'agentSettings.resources.browser.disconnect' : 'agentSettings.resources.browser.connect')}
-        </Button>
+        <Button size='mini' disabled={disabled || pending} onClick={() => void refresh()}>{t('agentSettings.resources.browser.refresh')}</Button>
       </div>
-      {!snapshot && <span className={styles.fieldHint}>{t('agentSettings.resources.browser.setup')}</span>}
+      {!connected && !pending && <span className={styles.fieldHint}>{t('agentSettings.resources.browser.setup')}</span>}
       {value === 'attached-chrome' && !connected && !pending && <span className={`${styles.fieldHint} ${styles.fieldError}`}>{t('agentSettings.resources.browser.selectedUnavailable')}</span>}
     </>}
   </div>;

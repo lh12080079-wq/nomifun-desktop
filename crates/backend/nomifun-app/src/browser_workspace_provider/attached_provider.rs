@@ -7,7 +7,7 @@
 
 use async_trait::async_trait;
 use nomi_browser_engine::attached_browser::{
-    AttachError, AttachedBrowser, GrantedTab,
+    AttachError, AttachedBrowser, AttachedChromeLaunchConfig, AttachedChromeProbe, GrantedTab,
 };
 use nomifun_browser_platform::attached_browser::{
     AttachedBrowserCommand, AttachedBrowserProviderBinding, AttachedBrowserProviderHost,
@@ -92,7 +92,10 @@ pub(crate) trait AttachedProviderConnection: Send + Sync {
 
 #[async_trait]
 pub(crate) trait AttachedProviderConnectionFactory: Send + Sync {
-    async fn connect(&self) -> Result<Arc<dyn AttachedProviderConnection>, AttachError>;
+    async fn connect(
+        &self,
+        config: &AttachedChromeLaunchConfig,
+    ) -> Result<Arc<dyn AttachedProviderConnection>, AttachError>;
 }
 
 struct RunningChromeFactory;
@@ -103,7 +106,7 @@ struct ConformancePortFileFactory(std::path::PathBuf);
 #[cfg(all(test,feature="browser-conformance"))]
 #[async_trait]
 impl AttachedProviderConnectionFactory for ConformancePortFileFactory {
-    async fn connect(&self)->Result<Arc<dyn AttachedProviderConnection>,AttachError> {
+    async fn connect(&self,_config:&AttachedChromeLaunchConfig)->Result<Arc<dyn AttachedProviderConnection>,AttachError> {
         Ok(Arc::new(RunningChromeConnection {
             browser:AttachedBrowser::connect_for_conformance(&self.0).await?,
             grants:Mutex::new(BTreeMap::new()),
@@ -118,9 +121,12 @@ struct RunningChromeConnection {
 
 #[async_trait]
 impl AttachedProviderConnectionFactory for RunningChromeFactory {
-    async fn connect(&self) -> Result<Arc<dyn AttachedProviderConnection>, AttachError> {
+    async fn connect(
+        &self,
+        config: &AttachedChromeLaunchConfig,
+    ) -> Result<Arc<dyn AttachedProviderConnection>, AttachError> {
         Ok(Arc::new(RunningChromeConnection {
-            browser: AttachedBrowser::connect_running_chrome().await?,
+            browser: AttachedBrowser::connect_configured(config).await?,
             grants: Mutex::new(BTreeMap::new()),
         }))
     }
@@ -336,9 +342,15 @@ impl AttachedChromeProviderService {
         }))
     }
 
+    /// Settings "test connection": probe only, never launches or connects.
+    pub async fn probe(&self, config: &AttachedChromeLaunchConfig) -> AttachedChromeProbe {
+        AttachedBrowser::probe_configured(config).await
+    }
+
     pub async fn connect(
         self: &Arc<Self>,
         owner_id: &str,
+        config: AttachedChromeLaunchConfig,
     ) -> Result<AttachedProviderSnapshot, AttachedProviderError> {
         if owner_id.trim().is_empty()
             || owner_id.len() > 512
@@ -351,11 +363,15 @@ impl AttachedChromeProviderService {
         }
         let service = self.clone();
         let owner_id = owner_id.to_owned();
-        tokio::spawn(async move { service.connect_owned(owner_id).await })
+        tokio::spawn(async move { service.connect_owned(owner_id, config).await })
             .await.map_err(|_| AttachedProviderError::CleanupFailed)?
     }
 
-    async fn connect_owned(&self, owner_id: String) -> Result<AttachedProviderSnapshot, AttachedProviderError> {
+    async fn connect_owned(
+        &self,
+        owner_id: String,
+        config: AttachedChromeLaunchConfig,
+    ) -> Result<AttachedProviderSnapshot, AttachedProviderError> {
         let _lifecycle = self.lifecycle.lock().await;
         {
             let state = self.state.lock().unwrap_or_else(|error| error.into_inner());
@@ -366,7 +382,7 @@ impl AttachedChromeProviderService {
                 return Err(AttachedProviderError::Busy);
             }
         }
-        let connection = self.factory.connect().await?;
+        let connection = self.factory.connect(&config).await?;
         let mut unpublished = UnpublishedConnection(Some(connection.clone()));
         if !connection.is_connected() {
             return Err(AttachedProviderError::Connection(AttachError::ConnectionFailed));
@@ -923,7 +939,10 @@ mod tests {
 
     #[async_trait]
     impl AttachedProviderConnectionFactory for Factory {
-        async fn connect(&self) -> Result<Arc<dyn AttachedProviderConnection>, AttachError> {
+        async fn connect(
+            &self,
+            _config: &AttachedChromeLaunchConfig,
+        ) -> Result<Arc<dyn AttachedProviderConnection>, AttachError> {
             self.calls.fetch_add(1, Ordering::SeqCst);
             if self.block_connect.load(Ordering::Acquire) {
                 self.connect_started.notify_one();
@@ -1058,10 +1077,10 @@ mod tests {
     #[tokio::test]
     async fn one_installation_connection_is_reused_by_delegated_agent_sessions() {
         let (service, factory, connection) = fixture();
-        let connected = service.connect("alice").await.unwrap();
+        let connected = service.connect("alice", AttachedChromeLaunchConfig::default()).await.unwrap();
         assert_eq!(factory.calls.load(Ordering::SeqCst), 1);
         assert_eq!(
-            service.connect("alice").await,
+            service.connect("alice", AttachedChromeLaunchConfig::default()).await,
             Err(AttachedProviderError::Busy)
         );
 
@@ -1106,7 +1125,7 @@ mod tests {
     #[tokio::test]
     async fn provider_fails_closed_for_an_unverified_session_or_owner() {
         let (service, _, _) = fixture();
-        service.connect("alice").await.unwrap();
+        service.connect("alice", AttachedChromeLaunchConfig::default()).await.unwrap();
         assert!(matches!(
             service.resource("alice", "delegated-without-session-id").await,
             Err(Error::ActionDenied)
@@ -1120,7 +1139,7 @@ mod tests {
     #[tokio::test]
     async fn user_disconnect_revokes_every_session_and_drains_active_claims() {
         let (service, _, connection) = fixture();
-        let connected = service.connect("alice").await.unwrap();
+        let connected = service.connect("alice", AttachedChromeLaunchConfig::default()).await.unwrap();
         let resource = service.resource("alice", "session-active").await.unwrap();
         let turn = resource.begin_run().await.unwrap();
         turn.invoke(AttachedBrowserCommand::Observe {
@@ -1149,7 +1168,7 @@ mod tests {
     #[tokio::test]
     async fn disconnect_fences_pending_inventory_and_waits_its_registered_owner() {
         let (service, _, connection) = fixture();
-        let connected = service.connect("alice").await.unwrap();
+        let connected = service.connect("alice", AttachedChromeLaunchConfig::default()).await.unwrap();
         let resource = service.resource("alice", "session-race").await.unwrap();
         connection.block_tabs.store(true, Ordering::Release);
 
@@ -1181,7 +1200,7 @@ mod tests {
     #[tokio::test]
     async fn independent_targets_progress_while_same_run_operations_keep_order_and_claims() {
         let (service, _, connection) = fixture();
-        service.connect("alice").await.unwrap();
+        service.connect("alice", AttachedChromeLaunchConfig::default()).await.unwrap();
         let first = service.resource("alice", "session-first").await.unwrap().begin_run().await.unwrap();
         let second = service.resource("alice", "session-second").await.unwrap().begin_run().await.unwrap();
         connection.block_invokes.store(true, Ordering::Release);
@@ -1209,7 +1228,7 @@ mod tests {
     #[tokio::test]
     async fn disconnect_preempts_native_work_and_dropped_waiters_do_not_release_its_owner() {
         let (service, _, connection) = fixture();
-        let connected = service.connect("alice").await.unwrap();
+        let connected = service.connect("alice", AttachedChromeLaunchConfig::default()).await.unwrap();
         let turn = service.resource("alice", "session-native").await.unwrap().begin_run().await.unwrap();
         connection.block_invokes.store(true, Ordering::Release);
         let busy = turn.clone();
@@ -1250,13 +1269,13 @@ mod tests {
         let (service, factory, connection) = fixture();
         factory.block_connect.store(true, Ordering::Release);
         let connecting = service.clone();
-        let caller = tokio::spawn(async move { connecting.connect("alice").await });
+        let caller = tokio::spawn(async move { connecting.connect("alice", AttachedChromeLaunchConfig::default()).await });
         factory.connect_started.notified().await;
         caller.abort();
         assert!(caller.await.unwrap_err().is_cancelled());
         let mut shutdown = Box::pin(service.shutdown());
         assert!(futures_util::poll!(&mut shutdown).is_pending());
-        assert_eq!(service.connect("alice").await, Err(AttachedProviderError::Closed));
+        assert_eq!(service.connect("alice", AttachedChromeLaunchConfig::default()).await, Err(AttachedProviderError::Closed));
         factory.connect_release.notify_one();
         shutdown.await.unwrap();
         assert_eq!(factory.calls.load(Ordering::SeqCst), 1);
@@ -1267,7 +1286,7 @@ mod tests {
     #[tokio::test]
     async fn deleting_one_agent_session_keeps_the_installation_connection_and_other_sessions() {
         let (service, _, connection) = fixture();
-        service.connect("alice").await.unwrap();
+        service.connect("alice", AttachedChromeLaunchConfig::default()).await.unwrap();
         let deleted = service.resource("alice", "session-deleted").await.unwrap();
         let turn = deleted.begin_run().await.unwrap();
         turn.invoke(AttachedBrowserCommand::Observe {
@@ -1299,7 +1318,7 @@ mod tests {
     #[tokio::test]
     async fn dropped_run_retains_settle_and_claim_cleanup_authority() {
         let (service, _, connection) = fixture();
-        service.connect("alice").await.unwrap();
+        service.connect("alice", AttachedChromeLaunchConfig::default()).await.unwrap();
         let resource = service.resource("alice", "session-drop").await.unwrap();
         let turn = resource.begin_run().await.unwrap();
         turn.invoke(AttachedBrowserCommand::Observe {

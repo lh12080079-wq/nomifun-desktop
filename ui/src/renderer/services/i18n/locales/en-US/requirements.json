@@ -163,26 +163,61 @@
   },
   "source": {
     "connectedTitle": "Connected",
-    "upcomingTitle": "Coming soon · reserved for integration",
+    "genericTitle": "Generic data sources",
+    "genericHint": "Data sources are generic configuration: your kind, endpoint and credential reference — no vendor preset. Only the credential environment-variable name is stored.",
+    "add": "Add data source",
+    "edit": "Edit",
+    "delete": "Delete",
+    "save": "Save",
+    "cancel": "Cancel",
+    "emptyHint": "No generic data sources configured. Add an HTTP API / database / file / MCP source to manage it here.",
+    "name": "Name",
+    "namePlaceholder": "e.g. Internal requirements API",
+    "kind": "Kind",
+    "kinds": {
+      "http-api": "HTTP API",
+      "database": "Database",
+      "file": "File / folder",
+      "mcp-http": "MCP (HTTP)"
+    },
+    "endpoint": "Endpoint / path",
+    "endpointPlaceholder": {
+      "http-api": "https://api.example.com/requirements",
+      "database": "Connection-string template (credential via env var)",
+      "file": "File or folder path",
+      "mcp-http": "https://example.com/mcp"
+    },
+    "auth": "Credential",
+    "authKinds": {
+      "none": "None",
+      "bearer-env": "Bearer token (env var)",
+      "api-key-env": "API key header (env var)"
+    },
+    "authEnv": "Credential environment variable",
+    "authEnvHint": "Only the variable name is stored; the secret is read from the local environment.",
+    "authHeader": "Header name",
+    "sync": "Sync",
+    "syncKinds": {
+      "manual": "Manual",
+      "periodic": "Periodic"
+    },
+    "enabled": "Enabled",
     "status": {
       "active": "In use",
-      "soon": "Coming soon",
-      "planned": "Planned"
+      "enabled": "Enabled",
+      "disabled": "Disabled"
     },
-    "connect": "Connect…",
     "count": "{{count}} requirements",
     "local": {
       "name": "Local Requirements",
       "desc": "Created and managed in-app, works offline"
     },
-    "lark": {
-      "name": "Lark · Feishu Bitable",
-      "desc": "Map Bitable records to requirements, synced periodically (read-only first)"
+    "validation": {
+      "name": "Enter a data source name.",
+      "empty": "Enter an endpoint / path.",
+      "url": "The endpoint must be an http:// or https:// URL.",
+      "authEnv": "Enter a valid environment variable name (letters, digits, underscores)."
     },
-    "other": {
-      "name": "Other Third-Party",
-      "desc": "Generic API / Notion / Jira and more, integrated through the same source interface"
-    },
-    "note": "Every requirement carries a \"source\" tag; platform integrations are abstracted as \"data source providers\", and local is just one of them. Future integrations = adding a provider, without touching the core CRUD."
+    "note": "Every requirement carries a source tag; generic data sources integrate through the same source interface, and local is just one of them. The old reserved placeholders held no saved configuration, so removing them loses no data."
   }
 }

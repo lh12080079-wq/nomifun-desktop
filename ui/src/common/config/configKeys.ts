@@ -5,6 +5,7 @@ import type { OfficialPresetKey } from '@/common/types/agentPlatform';
 import type { LanguageMode } from './i18n';
 import type { ThinkingContentDisplayLength, ThinkingSummaryDisplayLength } from './thinkingDisplay';
 import type { SiderCustomizationPreference } from './siderCustomization';
+import type { AttachedChromeSettings, GenericConnectorConfig, GenericSourceConfig } from '../genericConfig';
 
 export type GuidAgentSelectionPreference =
   | { kind: 'template'; templateKey: OfficialPresetKey }
@@ -94,6 +95,15 @@ export type ConfigKeyMap = {
     | undefined;
   'channels.wecom.companion_id': CompanionId | undefined;
   'skillsMarket.enabled': boolean | undefined;
+  // Generic third-party connectors (MCP & skills -> connectors). No vendor
+  // preset: user-defined kind/endpoint/credential-reference records.
+  // Undefined means the one-time legacy-preset migration has not run yet.
+  'connectors.generic': GenericConnectorConfig[] | undefined;
+  // Generic requirements data sources (requirements -> sources).
+  'requirements.sources.generic': GenericSourceConfig[] | undefined;
+  // Chrome remote-debugging connection (settings -> capability permissions):
+  // portable install dir + debug port + independent user-data-dir.
+  'browser.attachedChrome': AttachedChromeSettings | undefined;
 };
 
 export type ConfigKey = keyof ConfigKeyMap;

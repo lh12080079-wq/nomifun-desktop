@@ -27,8 +27,10 @@ import { VisualChoice, VisualEmpty, VisualPanel, VisualRow, VisualSearch, Visual
 import { generalSettingsHref, resolveGeneralSettingsFocus, resolveGeneralSettingsSection, type GeneralSettingsSection } from '@/renderer/pages/settings/components/generalSettingsNavigation';
 import PageHeader from '@/renderer/components/layout/PageHeader';
 import NotificationPermissionRow from '../NotificationPermissionRow';
+import DataBackupPanel from '@/renderer/components/settings/DataBackupPanel';
 import FactoryResetModal from './FactoryResetModal';
 import StorageRelocationModal from './StorageRelocationModal';
+import { SiderCustomizerControls } from '@/renderer/components/layout/Sider/SiderCustomizer';
 
 /**
  * System settings content component
@@ -58,6 +60,7 @@ const SystemModalContent: React.FC = () => {
   const [sendKey, setSendKey] = useState<'enter' | 'mod-enter'>('enter');
   const [factoryResetVisible, setFactoryResetVisible] = useState(false);
   const thinkingDisplay = useThinkingDisplayPreferences();
+  const [siderPref] = useConfig('system.siderCustomization');
   const [showDecisionBasis, setShowDecisionBasis] = useConfig('chat.idmm.showDecisionBasis');
   const notificationPermission = useNotificationPermission();
 
@@ -248,6 +251,7 @@ const SystemModalContent: React.FC = () => {
   const groups: Array<{
     key: string; category: GeneralSettingsSection; title: string; description: string;
     rows: Array<{ key: string; label: string; description?: string; disabled?: boolean; disabledHint?: string; control: React.ReactNode }>;
+    panel?: React.ReactNode;
     directories?: Array<{ key: string; label: string; path?: string; action: React.ReactNode }>;
     permissionRow?: boolean;
   }> = [
@@ -259,6 +263,11 @@ const SystemModalContent: React.FC = () => {
         { key: 'startSilently', label: t('settings.startSilently'), description: t('settings.startSilentlyDesc'), control: switchControl(t('settings.startSilently'), startSilently, handleStartSilentlyChange, !startOnBoot.enabled) },
         { key: 'keepAwake', label: t('settings.keepAwake'), description: t('settings.keepAwakeDesc'), control: switchControl(t('settings.keepAwake'), keepAwake, handleKeepAwakeChange) },
       ],
+    },
+    {
+      key: 'sidebar', category: 'preferences', title: t('settings.workspace.sidebarGroup'), description: t('common.sidebar.customizeHint'),
+      rows: [],
+      panel: <SiderCustomizerControls preference={siderPref} />,
     },
     {
       key: 'conversation', category: 'preferences', title: t('settings.workspace.conversation'), description: t('settings.workspace.conversationDesc'),
@@ -305,6 +314,11 @@ const SystemModalContent: React.FC = () => {
       ],
     },
     {
+      key: 'dataBackup', category: 'data', title: t('settings.dataBackup.groupTitle'), description: t('settings.dataBackup.groupDesc'),
+      rows: [],
+      panel: <DataBackupPanel />,
+    },
+    {
       key: 'reset', category: 'data', title: t('settings.workspace.resetGroup'), description: t('settings.workspace.dataDesc'),
       rows: [{ key: 'factoryReset', label: t('settings.factoryReset.button'), description: t('settings.factoryReset.rowDesc'), control:
         <Button status='danger' onClick={() => setFactoryResetVisible(true)}>{t('settings.factoryReset.button')}</Button> }],
@@ -319,8 +333,9 @@ const SystemModalContent: React.FC = () => {
     const categoryTitle = group.category === 'data' ? t('settings.workspace.data') : t('settings.workspace.preferences');
     const groupMatches = Boolean(search && matches(group.title + ' ' + categoryTitle, group.description));
     return { ...group, rows: group.rows.filter((row) => groupMatches || matches(row.label, row.description)),
+      panel: search && !groupMatches ? undefined : group.panel,
       directories: group.directories?.filter((row) => groupMatches || matches(row.label, row.path)) };
-  }).filter((group) => group.rows.length || group.directories?.length);
+  }).filter((group) => group.rows.length || group.directories?.length || group.panel);
 
   useEffect(() => {
     searchScrollPosition.current = 0;
@@ -354,6 +369,7 @@ const SystemModalContent: React.FC = () => {
             {group.rows.map((row) => <VisualRow key={row.key} label={row.label}
               description={row.disabled && row.disabledHint ? <>{row.description}<span className='cv-row__note'>{row.disabledHint}</span></> : row.description}
               disabled={row.disabled}>{row.control}</VisualRow>)}
+            {group.panel && <div className='cv-settings-panel'>{group.panel}</div>}
             {group.directories?.map((directory) => <VisualRow key={directory.key} label={directory.label}
               description={<span className='cv-directory-path'>{directory.path || t('settings.dirNotConfigured')}</span>}>{directory.action}</VisualRow>)}
           </VisualPanel>

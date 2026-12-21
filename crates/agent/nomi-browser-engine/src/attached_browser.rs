@@ -1,12 +1,23 @@
-//! Connection-only owner for a user's already-running browser.
+//! Connection owner for a user's Chrome over remote debugging.
 //!
-//! Deliberately separate from process launch: no process handle, Profile
-//! lifetime, browser creation, global auto-attach, target cleanup or reconnect.
+//! Two entry points: attach to an already-running Chrome that enabled remote
+//! debugging itself, or connect through explicit user configuration (portable
+//! install directory + debug port + independent user-data-dir) from
+//! Settings -> Capability & permissions. Chrome refuses remote debugging on
+//! the default profile, so the configured path always uses a non-default
+//! user-data-dir and, when nothing is listening on the debug port yet,
+//! launches the configured executable with that independent profile. The
+//! launched browser is the user's: disconnect/drop only dispose our socket,
+//! never the browser process, its tabs or its profile.
 //! No raw protocol handle is exposed to application/model callers. The
 //! application owns Browser Module/Resource authority; this engine supplies
 //! only installation-connected tab handles and Agent operations.
 
-use std::{path::Path, sync::Mutex};
+use std::{
+    path::{Path, PathBuf},
+    sync::Mutex,
+    time::Duration,
+};
 
 use chromiumoxide::cdp::browser_protocol::browser::GetVersionParams;
 use futures_util::{
@@ -41,6 +52,54 @@ pub enum AttachError {
     StaleTarget,
     #[error("The browser tab list exceeded its bounded capacity")]
     InventoryLimit,
+    #[error("No Chrome executable was found in the configured install directory")]
+    ExecutableMissing,
+    #[error(
+        "Chrome refuses remote debugging on the default profile; choose an independent user-data-dir"
+    )]
+    DefaultProfileDir,
+}
+
+/// Explicit user configuration for the attached-Chrome connection, managed in
+/// Settings -> Capability & permissions. All fields optional: an empty config
+/// keeps the legacy already-running-Chrome discovery.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AttachedChromeLaunchConfig {
+    /// Portable Chrome install directory (or the executable itself).
+    pub install_dir: Option<PathBuf>,
+    /// Remote-debugging port; defaults to 9222 when a config is present.
+    pub debug_port: Option<u16>,
+    /// Independent profile directory; must not be Chrome's default profile.
+    pub user_data_dir: Option<PathBuf>,
+    /// Host-supplied base for the app-managed independent profile used when
+    /// `user_data_dir` is unset (never the default Chrome profile).
+    pub profile_base_dir: Option<PathBuf>,
+}
+
+impl AttachedChromeLaunchConfig {
+    pub fn is_empty(&self) -> bool {
+        self.install_dir.is_none() && self.debug_port.is_none() && self.user_data_dir.is_none()
+    }
+
+    fn port(&self) -> u16 {
+        self.debug_port.filter(|port| *port != 0).unwrap_or(9222)
+    }
+}
+
+/// Result of the settings "test connection" probe. Never launches Chrome.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct AttachedChromeProbe {
+    /// ready | not_running | executable_missing | default_profile |
+    /// unsupported_version | invalid_config
+    pub state: &'static str,
+    pub executable_path: Option<String>,
+    pub executable_found: bool,
+    pub debug_port: u16,
+    pub reachable: bool,
+    pub chromium_major: Option<u32>,
+    pub product: Option<String>,
+    pub user_data_dir: String,
+    pub user_data_dir_is_default: bool,
 }
 
 /// This object never owns the browser. Explicit disconnect and Drop only
@@ -108,6 +167,102 @@ impl AttachedBrowser {
         }
     }
 
+/// Connect through explicit user configuration (Settings -> Capability &
+    /// permissions). Empty config keeps legacy running-Chrome discovery.
+    /// With a config: probe the debug port first and attach to whatever is
+    /// already listening; otherwise launch the configured (portable)
+    /// executable with an independent user-data-dir — Chrome >= 136 ignores
+    /// `--remote-debugging-port` on the default profile, so the default
+    /// profile is rejected instead of silently failing.
+    pub async fn connect_configured(
+        config: &AttachedChromeLaunchConfig,
+    ) -> Result<Self, AttachError> {
+        if config.is_empty() {
+            return Self::connect_running_chrome().await;
+        }
+        let port = config.port();
+        if let Some(endpoint) = probe_debug_port(port).await {
+            return Self::connect_endpoint(endpoint).await;
+        }
+        let Some(install_dir) = config.install_dir.as_deref() else {
+            return Err(AttachError::NotReady);
+        };
+        let executable = resolve_chrome_executable(install_dir).ok_or(AttachError::ExecutableMissing)?;
+        let user_data_dir = effective_user_data_dir(config);
+        if is_default_user_data_dir(&user_data_dir) {
+            return Err(AttachError::DefaultProfileDir);
+        }
+        tokio::fs::create_dir_all(&user_data_dir)
+            .await
+            .map_err(|_| AttachError::ConnectionFailed)?;
+        // Detached on purpose: this is the user's browser. Dropping the
+        // child handle does not terminate it, and disconnect never closes it.
+        let mut command = std::process::Command::new(&executable);
+        command
+            .arg(format!("--remote-debugging-port={port}"))
+            .arg(format!("--user-data-dir={}", user_data_dir.display()))
+            .arg("--no-first-run")
+            .arg("--no-default-browser-check")
+            .arg("about:blank")
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null());
+        if let Some(parent) = executable.parent() {
+            command.current_dir(parent);
+        }
+        let _child = command.spawn().map_err(|_| AttachError::ConnectionFailed)?;
+        for _ in 0..60 {
+            tokio::time::sleep(Duration::from_millis(250)).await;
+            if let Some(endpoint) = probe_debug_port(port).await {
+                return Self::connect_endpoint(endpoint).await;
+            }
+        }
+        Err(AttachError::NotReady)
+    }
+
+    /// Settings "test connection" probe: reports executable, port
+    /// reachability, browser version and the effective independent profile
+    /// without launching or connecting anything.
+    pub async fn probe_configured(config: &AttachedChromeLaunchConfig) -> AttachedChromeProbe {
+        let port = config.port();
+        let user_data_dir = effective_user_data_dir(config);
+        let user_data_dir_is_default = is_default_user_data_dir(&user_data_dir);
+        let executable = config
+            .install_dir
+            .as_deref()
+            .and_then(resolve_chrome_executable);
+        let version = probe_debug_version(port).await;
+        let reachable = version.is_some();
+        let product = version
+            .as_ref()
+            .and_then(|value| value.get("Browser"))
+            .and_then(|value| value.as_str())
+            .map(str::to_owned);
+        let chromium_major = product.as_deref().and_then(chromium_major_from_product);
+        let state = if user_data_dir_is_default && config.user_data_dir.is_some() {
+            "default_profile"
+        } else if config.install_dir.is_some() && executable.is_none() {
+            "executable_missing"
+        } else if reachable && chromium_major.is_none_or(|major| major < 144) {
+            "unsupported_version"
+        } else if reachable {
+            "ready"
+        } else {
+            "not_running"
+        };
+        AttachedChromeProbe {
+            state,
+            executable_path: executable.as_ref().map(|path| path.display().to_string()),
+            executable_found: executable.is_some(),
+            debug_port: port,
+            reachable,
+            chromium_major,
+            product,
+            user_data_dir: user_data_dir.display().to_string(),
+            user_data_dir_is_default,
+        }
+    }
+
     async fn connect_port_file(path: &Path) -> Result<Self, AttachError> {
         let file = tokio::fs::File::open(path)
             .await
@@ -122,6 +277,10 @@ impl AttachedBrowser {
             .await
             .map_err(|_| AttachError::NotReady)?;
         let endpoint = parse_endpoint(&bytes)?;
+        Self::connect_endpoint(endpoint).await
+    }
+
+    async fn connect_endpoint(endpoint: String) -> Result<Self, AttachError> {
         // Connection::connect neither launches nor attaches targets. Never
         // enable the managed engine's global auto-attach/cleanup machinery.
         let connection = Connection::connect(&endpoint)
@@ -314,6 +473,126 @@ fn parse_endpoint(bytes: &[u8]) -> Result<String, AttachError> {
         return Err(AttachError::InvalidEndpoint);
     }
     Ok(format!("ws://127.0.0.1:{port}{path}"))
+}
+
+/// Resolve the Chrome executable inside a (portable) install directory. The
+/// configured path may also point at the executable itself.
+fn resolve_chrome_executable(install_dir: &Path) -> Option<PathBuf> {
+    if install_dir.is_file() {
+        return Some(install_dir.to_path_buf());
+    }
+    [
+        "chrome.exe",
+        "chrome",
+        "chromium.exe",
+        "chromium",
+        "Google Chrome",
+        "Contents/MacOS/Google Chrome",
+        "Application/chrome.exe",
+    ]
+    .iter()
+    .map(|name| install_dir.join(name))
+    .find(|candidate| candidate.is_file())
+}
+
+fn default_user_data_dir() -> Option<PathBuf> {
+    #[cfg(target_os = "windows")]
+    {
+        std::env::var_os("LOCALAPPDATA")
+            .filter(|value| !value.is_empty())
+            .map(|value| PathBuf::from(value).join("Google/Chrome/User Data"))
+    }
+    #[cfg(target_os = "macos")]
+    {
+        dirs::home_dir().map(|home| home.join("Library/Application Support/Google/Chrome"))
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        std::env::var_os("HOME")
+            .filter(|value| !value.is_empty())
+            .map(|value| PathBuf::from(value).join(".config/google-chrome"))
+    }
+}
+
+fn effective_user_data_dir(config: &AttachedChromeLaunchConfig) -> PathBuf {
+    if let Some(dir) = &config.user_data_dir {
+        return dir.clone();
+    }
+    if let Some(base) = &config.profile_base_dir {
+        return base.join("attached-chrome-profile");
+    }
+    if let Some(install_dir) = &config.install_dir {
+        return install_dir.join("nomifun-user-data");
+    }
+    std::env::temp_dir().join("nomifun-attached-chrome-profile")
+}
+
+fn normalize_path_key(path: &Path) -> String {
+    path.to_string_lossy()
+        .replace('\\', "/")
+        .trim_end_matches('/')
+        .to_lowercase()
+}
+
+/// Chrome refuses remote debugging when user-data-dir is (or sits inside) the
+/// default profile, so both count as "default" here.
+fn is_default_user_data_dir(path: &Path) -> bool {
+    let Some(default) = default_user_data_dir() else {
+        return false;
+    };
+    let candidate = normalize_path_key(path);
+    let default = normalize_path_key(&default);
+    candidate == default || candidate.starts_with(&format!("{default}/"))
+}
+
+fn chromium_major_from_product(product: &str) -> Option<u32> {
+    product
+        .strip_prefix("Chrome/")
+        .and_then(|version| version.split('.').next())
+        .and_then(|major| major.parse::<u32>().ok())
+}
+
+/// Validate a `webSocketDebuggerUrl` from /json/version: loopback only, the
+/// configured port, and the opaque browser path shape. Never trust a URL
+/// that points anywhere else.
+fn validate_ws_endpoint(url: &str, port: u16) -> Option<String> {
+    let rest = url
+        .strip_prefix(&format!("ws://127.0.0.1:{port}"))
+        .or_else(|| url.strip_prefix(&format!("ws://localhost:{port}")))?;
+    let token = rest.strip_prefix("/devtools/browser/")?;
+    if token.is_empty()
+        || token.len() > 128
+        || !token
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
+    {
+        return None;
+    }
+    Some(format!("ws://127.0.0.1:{port}{rest}"))
+}
+
+async fn probe_debug_version(port: u16) -> Option<serde_json::Value> {
+    let client = reqwest::Client::builder()
+        .no_proxy()
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(Duration::from_millis(900))
+        .build()
+        .ok()?;
+    let response = client
+        .get(format!("http://127.0.0.1:{port}/json/version"))
+        .send()
+        .await
+        .ok()?;
+    if !response.status().is_success() {
+        return None;
+    }
+    response.json::<serde_json::Value>().await.ok()
+}
+
+async fn probe_debug_port(port: u16) -> Option<String> {
+    let version = probe_debug_version(port).await?;
+    let url = version.get("webSocketDebuggerUrl")?.as_str()?;
+    validate_ws_endpoint(url, port)
 }
 
 #[cfg(test)]

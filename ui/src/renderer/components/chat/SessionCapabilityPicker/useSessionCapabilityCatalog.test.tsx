@@ -70,6 +70,6 @@ test('connector readiness reflects the Feishu connection and fails closed', asyn
   track(spyOn(feishuConnector, 'status').mockResolvedValue(status('ready')));
   const hook = renderHook(() => useSessionCapabilityCatalog());
   await waitFor(() => expect(hook.result.current.loading).toBe(false));
-  expect(hook.result.current.catalog.connectorsReady?.feishu).toBe(true);
+  expect(hook.result.current.catalog.connectorsReady?.['migrated-feishu']).toBe(true);
 });
 
