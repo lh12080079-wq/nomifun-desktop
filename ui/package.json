@@ -1,7 +1,7 @@
 {
   "name": "@nomifun-tauri/ui",
   "private": true,
-  "version": "0.8.22-yiyi-no.5",
+  "version": "0.8.22-yiyi-no.6",
   "type": "module",
   "scripts": {
     "dev": "vite",

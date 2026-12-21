@@ -44,7 +44,7 @@
 
 </div>
 
-> **Yiyi Edition notice**: This repository is Yiyi's NomiFun Yiyi Edition fork (`0.8.22-yiyi-no.N`). Releases and issue feedback live at [lh12080079-wq/nomifun-desktop](https://github.com/lh12080079-wq/nomifun-desktop). The upstream project is [nomifun/nomifun-desktop](https://github.com/nomifun/nomifun-desktop) (Apache-2.0).
+> **Yiyi Edition notice**: This repository is the NomiFun Yiyi Edition fork maintained by 忆乂 (`0.8.22-yiyi-no.N`). Releases and issue feedback live at [lh12080079-wq/nomifun-desktop](https://github.com/lh12080079-wq/nomifun-desktop). The upstream project is [nomifun/nomifun-desktop](https://github.com/nomifun/nomifun-desktop) (Apache-2.0).
 
 ---
 
