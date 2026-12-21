@@ -12,6 +12,16 @@ fn main() {
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows")
         && std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc")
     {
+        // The prebuilt ONNX Runtime static library used by nomifun-robot's
+        // Silero VAD imports DMLCreateDevice1 from DirectML.dll. Windows 10
+        // 1809 (LTSC) ships a DirectML that lacks this DirectML 1.1.0 export, so
+        // a hard import makes the loader abort before main() and the runtime
+        // energy-VAD fallback never gets a chance to run. Delay-loading keeps
+        // DirectML out of the loader's startup dependency set; it is only
+        // resolved if the DML execution provider is actually invoked.
+        println!("cargo:rustc-link-arg=/DELAYLOAD:DirectML.dll");
+        println!("cargo:rustc-link-lib=delayimp");
+
         let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("examples/windows.manifest");
         println!("cargo:rerun-if-changed={}", manifest.display());
